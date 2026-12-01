@@ -1,0 +1,1667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Russian Flashcards</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap');
+
+html, body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f6f1e4;
+}
+.ru-root {
+  --ai: #24406b;
+  --ai-deep: #16294a;
+  --washi: #f6f1e4;
+  --washi-line: #e3d9c0;
+  --hanko: #a83c34;
+  --gold: #c79a3d;
+  --ink: #2a2620;
+  --ink-soft: #6b6455;
+  font-family: 'PT Sans', sans-serif;
+  color: var(--ink);
+  background: var(--washi);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(36,64,107,0.05), transparent 40%),
+    radial-gradient(circle at 90% 85%, rgba(168,60,52,0.06), transparent 45%);
+  border-radius: 18px;
+  padding: 24px;
+  width: 100%;
+  max-width: 760px;
+  margin: 16px auto;
+  box-sizing: border-box;
+  font-size: 1.08em;
+}
+.ru-root * { box-sizing: border-box; }
+@media (max-width: 520px) { .ru-root { padding: 16px; margin: 0; border-radius: 0; } }
+
+.ru-header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 12px; border-bottom: 2px solid var(--washi-line); padding-bottom: 10px;
+}
+.ru-title { font-family: 'PT Serif', serif; font-weight: 700; font-size: 22px; color: var(--ai-deep); }
+.ru-title .ru { color: var(--hanko); margin-right: 8px; }
+.ru-sub { font-size: 12px; color: var(--ink-soft); }
+.ru-home { font-size: 12px; color: var(--ai); text-decoration: none; }
+
+.ru-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.ru-label { font-size: 11px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .05em; margin-right: 2px; }
+.ru-seg { display: inline-flex; border: 1.5px solid var(--ai); border-radius: 999px; overflow: hidden; }
+.ru-seg button {
+  border: none; background: transparent; color: var(--ai); font: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 5px 12px; cursor: pointer;
+}
+.ru-seg button.active { background: var(--ai); color: var(--washi); }
+
+.ru-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.ru-chip {
+  border: 1.5px solid var(--ai); color: var(--ai); background: transparent; border-radius: 999px;
+  min-width: 34px; padding: 4px 9px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  transition: transform .15s ease;
+}
+.ru-chip.active { background: var(--ai); color: var(--washi); }
+.ru-chip.ghost { border-color: var(--ink-soft); color: var(--ink-soft); }
+.ru-chip:hover { transform: translateY(-1px); }
+
+.ru-voice-warn {
+  background: #fff4e5; border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 12px;
+  font-size: 12.5px; line-height: 1.45; margin-bottom: 12px;
+}
+.ru-voice-row select {
+  font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 8px; border: 1.5px solid var(--washi-line);
+  background: #fffdf8; color: var(--ink); max-width: 230px;
+}
+.ru-toggle { font-size: 12.5px; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
+.ru-stats { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+.ru-progress-bar { flex: 1; height: 6px; background: var(--washi-line); border-radius: 4px; margin: 0 10px; overflow: hidden; }
+.ru-progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--hanko)); transition: width .3s ease; border-radius: 4px; }
+
+.ru-card-wrap { perspective: 1200px; height: 360px; margin-bottom: 16px; }
+.ru-card { position: relative; width: 100%; height: 100%; cursor: pointer; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3,.7,.3,1); }
+.ru-card.flipped { transform: rotateY(180deg); }
+.ru-face {
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 16px; border: 1.5px solid var(--washi-line); background: #fffdf8;
+  box-shadow: 0 6px 20px rgba(22,41,74,0.10);
+  display: flex; flex-direction: column; padding: 40px 22px 52px; text-align: center; overflow-y: auto;
+}
+.ru-face > .ru-inner { margin: auto 0; }
+.ru-face.back { transform: rotateY(180deg); }
+.ru-tag { position: absolute; top: 12px; left: 14px; font-size: 10.5px; font-weight: 700; color: var(--ai); border: 1px solid var(--ai); border-radius: 6px; padding: 2px 7px; }
+.ru-cat { position: absolute; top: 12px; right: 14px; font-size: 10.5px; color: var(--ink-soft); font-style: italic; }
+.ru-word { font-family: 'PT Serif', serif; font-size: 40px; font-weight: 700; color: var(--ai-deep); line-height: 1.2; overflow-wrap: anywhere; }
+.ru-word.long { font-size: 30px; }
+.ru-word.letter { font-size: 72px; }
+.ru-small { font-size: 15px; color: var(--ink-soft); margin-top: 10px; }
+.ru-meaning { font-family: 'PT Serif', serif; font-size: 25px; font-weight: 700; color: var(--hanko); line-height: 1.3; }
+.ru-q { font-family: 'PT Serif', serif; font-size: 22px; font-weight: 700; color: var(--ai-deep); line-height: 1.35; }
+.ru-a { font-size: 17px; line-height: 1.45; color: var(--ink); }
+.ru-ex { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--washi-line); }
+.ru-ex .ru-ex-ru { font-family: 'PT Serif', serif; font-size: 19px; color: var(--hanko); font-weight: 700; }
+.ru-ex .ru-ex-en { font-size: 13.5px; color: var(--ink-soft); margin-top: 3px; font-style: italic; }
+.ru-hint { font-size: 11px; color: var(--ink-soft); position: absolute; bottom: 14px; left: 0; right: 0; opacity: .75; pointer-events: none; }
+.ru-speak {
+  position: absolute; bottom: 10px; right: 12px; width: 38px; height: 38px; border-radius: 50%;
+  border: 1.5px solid var(--ai); background: #fff; color: var(--ai); font-size: 16px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: transform .12s ease, background .12s ease, color .12s ease;
+}
+.ru-speak:hover { transform: scale(1.07); }
+.ru-speak.playing { background: var(--ai); color: var(--washi); }
+
+.ru-actions { display: flex; gap: 10px; margin-bottom: 6px; }
+.ru-btn { flex: 1; padding: 12px; border-radius: 12px; border: none; font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.ru-btn:active { transform: scale(0.97); }
+.ru-btn-again { background: #fff; border: 1.5px solid var(--hanko); color: var(--hanko); }
+.ru-btn-know { background: var(--ai); color: var(--washi); }
+.ru-bottom-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.ru-small-btn {
+  background: transparent; border: 1.5px solid var(--ink-soft); color: var(--ink-soft);
+  padding: 7px 12px; border-radius: 10px; font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.ru-keys { font-size: 11px; color: var(--ink-soft); }
+.ru-done { text-align: center; padding: 50px 20px; }
+.ru-done-big { font-family: 'PT Serif', serif; font-size: 28px; color: var(--ai-deep); margin-bottom: 8px; }
+.ru-restart { margin: 16px 6px 0; background: var(--hanko); color: #fff; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.ru-restart.alt { background: var(--ai); }
+@media (max-width: 520px) {
+  .ru-keys { display: none; }
+  .ru-card-wrap { height: 380px; }
+  .ru-word { font-size: 34px; }
+  .ru-q { font-size: 19px; }
+}
+</style>
+</head>
+<body>
+<div id="ru-app" class="ru-root"></div>
+
+<script>
+const VOCAB_SRC = [];
+const GRAMMAR_SRC = [];
+</script>
+<script>
+// Format: "#<lesson> <category>" starts a group.
+// Vocab line:   russian = english       (' after a vowel marks stress; {text} overrides what is spoken)
+// Grammar line: question || answer || russian example || english example
+VOCAB_SRC.push(`
+#1 Alphabet
+А а {а. банк} = "a" as in father — банк (bank)
+Б б {бэ. брат} = "b" as in bat — брат (brother)
+В в {вэ. вино} = "v" as in van — вино' (wine)
+Г г {гэ. газета} = "g" as in go — газе'та (newspaper)
+Д д {дэ. дом} = "d" as in do — дом (house)
+Е е {е. нет} = "ye" as in yes — нет (no)
+Ё ё {ё. ёлка} = "yo" as in yonder — ёлка (fir tree); always stressed
+Ж ж {жэ. журнал} = "zh" like s in pleasure — журна'л (magazine)
+З з {зэ. зал} = "z" as in zoo — зал (hall)
+И и {и. Ира} = "ee" as in meet — И'ра (Ira)
+Й й {и краткое. мой} = short "y" as in boy — мой (my)
+К к {ка. кот} = "k" as in kit — кот (cat)
+Л л {эль. лампа} = "l" as in bottle — ла'мпа (lamp)
+М м {эм. мама} = "m" as in mum — ма'ма (mum)
+Н н {эн. нос} = "n" as in no — нос (nose)
+О о {о. он} = "o" as in sport (when stressed) — он (he)
+П п {пэ. парк} = "p" as in park — парк (park)
+Р р {эр. рука} = rolled "r" — рука' (hand)
+С с {эс. сок} = "s" as in sun — сок (juice)
+Т т {тэ. там} = "t" as in tap — там (there)
+У у {у. утро} = "oo" as in boot — у'тро (morning)
+Ф ф {эф. фото} = "f" as in fun — фо'то (photo)
+Х х {ха. хлеб} = "kh" like ch in Scottish loch — хлеб (bread)
+Ц ц {цэ. центр} = "ts" as in cats — центр (centre)
+Ч ч {чэ. чай} = "ch" as in chair — чай (tea)
+Ш ш {ша. шапка} = "sh" (hard) as in shop — ша'пка (hat)
+Щ щ {ща. щи} = long soft "shsh" as in fresh sheets — щи (cabbage soup)
+Ъ ъ {твёрдый знак. подъезд} = hard sign: separates sounds — подъе'зд (entrance)
+Ы ы {ы. мы} = "i" as in bit, tongue pulled back — мы (we)
+Ь ь {мягкий знак. мать} = soft sign: softens the consonant before it — мать (mother)
+Э э {э. это} = "e" as in pet — э'то (this)
+Ю ю {ю. юг} = "yu" as in you — юг (south)
+Я я {я. я} = "ya" as in yard — я (I)
+#1 Signs
+вход = entrance
+вы'ход = exit
+ка'сса = cash desk; ticket office (f)
+метро' = metro, underground (n, indecl.)
+рестора'н = restaurant (m)
+апте'ка = pharmacy (f)
+банк = bank (m)
+теа'тр = theatre (m)
+кафе' = café (n, indecl.)
+такси' = taxi (n, indecl.)
+по'чта = post office; mail (f)
+туале'т = toilet (m)
+откры'то = open (sign)
+закры'то = closed (sign)
+к себе' = pull (on doors)
+от себя' = push (on doors)
+центр = centre (m)
+у'лица = street (f)
+пло'щадь = square (f)
+#2 Easy words
+ма'ма = mum (f)
+па'па = dad (m)
+дом = house; home (m)
+парк = park (m)
+спорт = sport (m)
+футбо'л = football (m)
+хокке'й = ice hockey (m)
+студе'нт = student (m)
+студе'нтка = student (f)
+профе'ссор = professor (m)
+до'ктор = doctor (m)
+телефо'н = telephone (m)
+компью'тер = computer (m)
+интерне'т = internet (m)
+ко'фе = coffee (m, indecl.)
+чай = tea (m)
+суп = soup (m)
+сала'т = salad (m)
+хлеб = bread (m)
+молоко' = milk (n)
+сок = juice (m)
+вино' = wine (n)
+вода' = water (f)
+#3 Phrases
+здра'вствуйте = hello (formal)
+приве'т = hi (informal)
+до свида'ния = goodbye
+пока' = bye (informal)
+спаси'бо = thank you
+пожа'луйста = please; you're welcome
+извини'те = excuse me; sorry
+да = yes
+нет = no
+хорошо' = good; well; OK
+пло'хо = badly; bad
+как дела'? = how are you? how are things?
+меня' зову'т … = my name is …
+как вас зову'т? = what is your name? (formal)
+о'чень прия'тно = pleased to meet you
+до'брое у'тро = good morning
+до'брый день = good afternoon
+до'брый ве'чер = good evening
+споко'йной но'чи = good night
+#3 Basics
+э'то = this is; that is; it is
+что = what
+кто = who
+вот = here is; there is (pointing)
+и = and
+а = and; but (contrast)
+но = but
+мужчи'на = man (m)
+же'нщина = woman (f)
+брат = brother (m)
+сестра' = sister (f)
+маши'на = car (f)
+стол = table (m)
+окно' = window (n)
+сло'во = word (n)
+мо'ре = sea (n)
+музе'й = museum (m)
+дверь = door (f)
+слова'рь = dictionary (m)
+#4 Pronouns
+я = I
+ты = you (informal, one person)
+он = he; it (m)
+она' = she; it (f)
+оно' = it (n)
+мы = we
+вы = you (formal or plural)
+они' = they
+#4 Verbs
+знать = to know (зна'ю, зна'ешь)
+понима'ть = to understand
+говори'ть = to speak; to say (говорю', говори'шь)
+рабо'тать = to work
+жить = to live (живу', живёшь)
+чита'ть = to read
+писа'ть = to write (пишу', пи'шешь)
+де'лать = to do; to make
+ду'мать = to think
+слу'шать = to listen (to)
+смотре'ть = to watch; to look (смотрю', смо'тришь)
+люби'ть = to love; to like (люблю', лю'бишь)
+стоя'ть = to stand (стою', стои'шь)
+сиде'ть = to sit, be sitting (сижу', сиди'шь)
+игра'ть = to play
+ждать = to wait (for) (жду, ждёшь)
+#4 Words
+по-ру'сски = in Russian
+по-англи'йски = in English
+сейча'с = now
+то'же = also, too
+ещё = still; yet; more
+всегда' = always
+иногда' = sometimes
+не = not
+#5 Questions
+где = where (location)
+когда' = when
+как = how
+почему' = why
+ско'лько = how much; how many
+куда' = where to
+отку'да = where from
+#5 Places
+Москва' = Moscow
+Петербу'рг = St Petersburg
+Росси'я = Russia
+А'нглия = England
+го'род = town, city (m)
+дере'вня = village; the country (f)
+шко'ла = school (f)
+университе'т = university (m)
+институ'т = institute (m)
+вокза'л = railway station (m)
+магази'н = shop (m)
+рабо'та = work; job (f)
+кварти'ра = flat, apartment (f)
+ко'мната = room (f)
+гости'ница = hotel (f)
+библиоте'ка = library (f)
+больни'ца = hospital (f)
+лес = forest (m) — в лесу'
+сад = garden (m) — в саду'
+аэропо'рт = airport (m) — в аэропорту'
+#5 Words
+в (+ prep.) = in
+на (+ prep.) = on; at
+о / об (+ prep.) = about
+там = there
+здесь = here
+нале'во = on/to the left
+напра'во = on/to the right
+пря'мо = straight on
+#6 Possession
+мой (моя', моё, мои') = my
+твой (твоя', твоё, твои') = your (informal)
+наш (на'ша, на'ше, на'ши) = our
+ваш (ва'ша, ва'ше, ва'ши) = your (formal / plural)
+его' = his; its
+её = her; hers
+их = their; theirs
+чей (чья, чьё, чьи)? = whose?
+#6 People
+мать = mother (f)
+оте'ц = father (m)
+жена' = wife (f)
+муж = husband (m)
+сын = son (m)
+дочь = daughter (f)
+друг = friend (m)
+подру'га = friend (f)
+и'мя = first name (n)
+о'тчество = patronymic (n)
+фами'лия = surname (f)
+#6 Going & things
+идти' = to go, walk (on foot) (иду', идёшь)
+е'хать = to go, travel (by transport) (е'ду, е'дешь)
+ви'деть = to see (ви'жу, ви'дишь)
+домо'й = home (to home)
+до'ма = at home
+кни'га = book (f)
+газе'та = newspaper (f)
+письмо' = letter (n)
+конце'рт = concert (m)
+кино' = cinema (n, indecl.)
+#7 Adjectives
+како'й = what kind of; which
+э'тот (э'та, э'то, э'ти) = this
+тот (та, то, те) = that
+но'вый = new
+ста'рый = old
+молодо'й = young
+большо'й = big
+ма'ленький = small
+хоро'ший = good
+плохо'й = bad
+краси'вый = beautiful
+интере'сный = interesting
+ску'чный = boring
+ру'сский = Russian
+англи'йский = English
+америка'нский = American
+бы'стрый = fast
+ме'дленный = slow
+ти'хий = quiet
+гла'вный = main
+изве'стный = famous
+пе'рвый = first
+после'дний = last
+#7 Colours
+кра'сный = red
+си'ний = (dark) blue
+голубо'й = light blue
+зелёный = green
+жёлтый = yellow
+бе'лый = white
+чёрный = black
+#7 Adverbs
+бы'стро = quickly
+ме'дленно = slowly
+интере'сно = interestingly; it's interesting
+ти'хо = quietly
+гро'мко = loudly
+#8 Shopping
+покупа'ть = to buy
+продава'ть = to sell (продаю', продаёшь)
+сто'ить = to cost (сто'ит, сто'ят)
+есть = there is; there are
+ры'нок = market (m)
+цена' = price (f)
+до'рого = (it's) expensive
+дёшево = (it's) cheap
+де'ньги = money (pl.)
+рубль = rouble (m)
+копе'йка = kopeck (f)
+отде'л = department (of a shop) (m)
+прода'вец = shop assistant (m)
+покупа'тель = customer (m)
+#8 Things to buy
+я'блоко = apple (n) — pl. я'блоки
+о'вощи = vegetables (pl.)
+фру'кты = fruit (pl.)
+мя'со = meat (n)
+ры'ба = fish (f)
+сыр = cheese (m)
+колбаса' = sausage (f)
+сувени'р = souvenir (m)
+откры'тка = postcard (f)
+пода'рок = present, gift (m) — pl. пода'рки
+каранда'ш = pencil (m) — pl. карандаши'
+нож = knife (m) — pl. ножи'
+вещь = thing (f) — pl. ве'щи
+#8 People (plurals)
+челове'к = person (m) — pl. лю'ди
+ребёнок = child (m) — pl. де'ти
+врач = doctor (m) — pl. врачи'
+`);
+
+GRAMMAR_SRC.push(`
+#1
+How many letters are in the Russian alphabet? || 33: 10 vowels, 21 consonants, and two signs (ъ, ь) || а б в г д … э ю я || a, b, v, g, d … e, yu, ya
+Which Russian letters look like English letters but sound different? || В = v, Н = n, Р = r, С = s, У = oo, Х = kh, Е = ye || ресторан || restaurant (r-e-s-t-o-r-a-n)
+What does the soft sign ь do? || It has no sound of its own; it softens (palatalizes) the consonant before it || мать || mother
+What does the hard sign ъ do? || It keeps a consonant hard and separate from a following е, ё, ю, я, so you hear a "y" sound || подъезд || entrance (pod-yezd)
+Which vowels start with a "y" sound? || е (ye), ё (yo), ю (yu), я (ya) at the start of a word or after a vowel || я, ель, юг || I, fir tree, south
+What are the hard/soft vowel pairs? || а/я, э/е, ы/и, о/ё, у/ю. The second of each pair softens the consonant before it || мат / мять || checkmate / to crumple
+#2
+How is unstressed о pronounced? || Like "a" just before the stress, and like a weak "uh" elsewhere || молоко' || milk (muh-la-KO)
+How are unstressed е and я pronounced? || Usually like a short "i" || сестра' || sister (sis-TRA)
+What happens to voiced consonants at the end of a word? || They become voiceless: б→п, в→ф, г→к, д→т, ж→ш, з→с || хлеб, город || bread (khlep), town (go-rat)
+Where does stress fall in a Russian word? || Anywhere; it isn't predictable, so learn it with each word. ё is always stressed || университе'т || university
+What happens when two consonants meet and one is voiceless? || The first one takes on the voicing of the second || вокзал, водка || station (vag-ZAL), vodka (VOT-ka)
+How is г pronounced in the endings -его/-ого? || As "v" || его', сего'дня || his (yi-VO), today (si-VOD-nya)
+#3
+How do you say "a" or "the" in Russian? || You don't: Russian has no articles || Это книга. || This is a book. / This is the book.
+How do you say "am / is / are" in the present tense? || Usually you leave it out || Я студент. || I am a student.
+How can you spot a masculine noun? || It ends in a consonant or -й (some end in -ь) || стол, музей || table, museum
+How can you spot a feminine noun? || It ends in -а or -я (some end in -ь) || машина, неделя || car, week
+How can you spot a neuter noun? || It ends in -о or -е (a few end in -мя) || окно, море, имя || window, sea, name
+What gender is a noun ending in -ь? || It can be masculine or feminine, so learn each one || словарь (m), дверь (f) || dictionary, door
+What gender are папа and мужчина? || Masculine: male people are masculine even if the word ends in -а || Мой папа дома. || My dad is at home.
+What does "it" become for a thing? || он, она or оно, matching the noun's gender || Где машина? — Вот она. || Where's the car? — There it is.
+How do you make a yes/no question? || Use the same words with rising intonation on the key word || Это банк? || Is this a bank?
+ты or вы? || ты is for one friend, child or relative; вы is polite or plural || Как вас зовут? || What is your name? (polite)
+#4
+What are the 1st-conjugation present endings (читать)? || -ю/-у, -ешь, -ет, -ем, -ете, -ют/-ут || я читаю, ты читаешь, они читают || I read, you read, they read
+What are the 2nd-conjugation present endings (говорить)? || -ю/-у, -ишь, -ит, -им, -ите, -ят/-ат || я говорю, ты говоришь, они говорят || I speak, you speak, they speak
+How can you guess a verb's conjugation? || Most -ить verbs are 2nd; most -ать/-ять are 1st. Exceptions such as смотреть, стоять, видеть are 2nd || Я смотрю, ты смотришь. || I watch, you watch.
+Conjugate жить. || живу, живёшь, живёт, живём, живёте, живут || Где вы живёте? || Where do you live?
+Conjugate хотеть. || хочу, хочешь, хочет, хотим, хотите, хотят (a mix of both types) || Я хочу чай. || I want tea.
+How do you make a verb negative? || Put не directly before it || Я не знаю. || I don't know.
+What does the Russian present tense cover? || "I read", "I am reading", and "have been doing" (with a time phrase) || Я читаю. || I read / I am reading.
+What is a case? || A change of ending that shows a noun's job in the sentence. There are 6 cases: nom., acc., gen., dat., instr., prep. || Это Москва. Я в Москве. || This is Moscow. I'm in Moscow.
+What is the nominative case used for? || The subject, and the dictionary form || Брат работает. || (My) brother works.
+How free is Russian word order? || Quite free. New or important information usually comes last || Книгу читает брат. || It's my brother who is reading the book.
+#5
+What is the prepositional case used for? || After в and на (meaning location) and after о (about) || Я живу в Москве. || I live in Moscow.
+What is the usual prepositional ending? || -е, for most nouns of all genders || в доме, на почте, в море || in the house, at the post office, in the sea
+Prepositional of nouns in -ия, -ие and feminine -ь? || -и || в России, в здании, о двери || in Russia, in the building, about the door
+в or на? || в = in (inside something). на = on, and is also used with open spaces, events and some fixed words || на работе, на вокзале, на концерте || at work, at the station, at a concert
+Which nouns take a stressed -у after в/на? || Some short masculine nouns: лес, сад, аэропорт, Крым, пол … || в лесу, в саду, в аэропорту || in the forest, in the garden, at the airport
+Which nouns never change their endings? || Foreign nouns in -о, -и, -у, -е, -ю (indeclinable) || в кафе, в метро, в такси || in the café, in the metro, in the taxi
+When does о become об? || Before a vowel sound (а, о, у, и, э) || об Англии, об институте || about England, about the institute
+Prepositional forms of the personal pronouns? || обо мне, о тебе, о нём, о ней, о нас, о вас, о них || Он говорит о ней. || He's talking about her.
+где or куда? || где = where (location, + prep.); куда = where to (motion, + acc.) || Где ты? Куда ты идёшь? || Where are you? Where are you going?
+#6
+What is the accusative case used for? || The direct object, and after в/на for motion towards a place || Я читаю книгу. Я иду в школу. || I'm reading a book. I'm going to school.
+Accusative of feminine nouns in -а/-я? || -у / -ю || книга → книгу, неделя → неделю || book, week
+Accusative of masculine inanimate and neuter nouns? || The same as the nominative || Я вижу дом и окно. || I see the house and the window.
+Accusative of masculine animate nouns? || -а / -я (the same as the genitive) || Я знаю брата и учителя. || I know the brother and the teacher.
+Accusative of feminine nouns in -ь? || Unchanged || Я люблю мать. || I love (my) mother.
+How does "my" agree with its noun? || мой (m), моя (f), моё (n), мои (pl.); твой, наш, ваш work the same way || моя сестра, моё окно, мои книги || my sister, my window, my books
+Do его, её, их change their endings? || No, they never change || его книга, её дом, их дети || his book, her house, their children
+Accusative forms of the personal pronouns? || меня, тебя, его, её, нас, вас, их || Я тебя люблю. || I love you.
+идти or ехать? || идти = go on foot; ехать = go by transport. Both refer to one trip happening now || Я иду в парк. Мы едем в Москву. || I'm walking to the park. We're going to Moscow.
+How do patronymics work? || A middle name from the father's name: -ович/-евич (male), -овна/-евна (female). First name + patronymic is the polite way to address someone || Иван Петрович, Анна Ивановна || Ivan Petrovich, Anna Ivanovna
+How do surnames change for women? || -ов/-ев/-ин become -ова/-ева/-ина || Петров → Петрова || Petrov → Petrova
+#7
+What are the masculine adjective endings? || -ый, -ой (when the ending is stressed), -ий || новый, молодой, синий || new, young, dark blue
+Feminine adjective endings? || -ая (hard) / -яя (soft) || новая, синяя || new, dark blue
+Neuter adjective endings? || -ое (hard) / -ее (soft) || новое, синее || new, dark blue
+Plural adjective endings (nominative)? || -ые / -ие || новые, синие || new, dark blue
+Prepositional adjective endings? || m./n.: -ом / -ем; f.: -ой / -ей || в новом доме, в новой квартире || in the new house, in the new flat
+Accusative of feminine adjectives? || -ую / -юю || Я вижу новую машину. || I see the new car.
+Accusative of masculine animate adjectives? || -ого / -его (read -ovo/-evo) || Я знаю нового студента. || I know the new student.
+How do you make an adverb from an adjective? || Replace the ending with -о || быстрый → быстро || fast → quickly
+этот or это? || этот/эта/это/эти = "this" (adjective, agrees with the noun). Это = "this is …" (doesn't change) || Этот дом новый. Это новый дом. || This house is new. This is a new house.
+How do you say "in Russian" / "in English"? || по- + adjective stem + -и || по-русски, по-английски || in Russian, in English
+#8
+What is Spelling Rule 1? || After г, к, х, ж, ч, ш, щ, always write и, never ы || книги, ножи, врачи || books, knives, doctors
+What is Spelling Rule 2? || After ж, ч, ш, щ, ц, write е instead of an unstressed о || хорошее, с мужем || good (n), with (my) husband
+Nominative plural of masculine and feminine nouns? || -ы, or -и (after soft endings and the Rule 1 letters) || студенты, машины, музеи, недели || students, cars, museums, weeks
+Nominative plural of neuter nouns? || -а / -я, often with a stress shift || слово → слова, море → моря || word(s), sea(s)
+What is a "fleeting vowel"? || An о or е in the last syllable that drops out when an ending is added || подарок → подарки, отец → отцы || present(s), father(s)
+Which masculine nouns have a stressed plural in -а? || A group including дом, город, адрес, поезд || дома, города, адреса || houses, towns, addresses
+Name some irregular plurals. || человек → люди, ребёнок → дети, брат → братья, друг → друзья || мои друзья || my friends
+How do you say "there is / there are"? || есть || Здесь есть банк? || Is there a bank here?
+How do you ask what something costs? || Сколько стоит (singular) / стоят (plural)? || Сколько стоят яблоки? || How much are the apples?
+`);
+
+VOCAB_SRC.push(`
+#9 Numbers
+ноль = zero
+оди'н (одна', одно') = one
+два (две) = two
+три = three
+четы'ре = four
+пять = five
+шесть = six
+семь = seven
+во'семь = eight
+де'вять = nine
+де'сять = ten
+оди'ннадцать = eleven
+двена'дцать = twelve
+трина'дцать = thirteen
+четы'рнадцать = fourteen
+пятна'дцать = fifteen
+шестна'дцать = sixteen
+семна'дцать = seventeen
+восемна'дцать = eighteen
+девятна'дцать = nineteen
+два'дцать = twenty
+три'дцать = thirty
+со'рок = forty
+пятьдеся'т = fifty
+шестьдеся'т = sixty
+се'мьдесят = seventy
+во'семьдесят = eighty
+девяно'сто = ninety
+сто = a hundred
+две'сти = two hundred
+три'ста = three hundred
+четы'реста = four hundred
+пятьсо'т = five hundred
+ты'сяча = a thousand (f)
+#9 Quantities
+мно'го = a lot, many, much (+ gen.)
+ма'ло = little, few (+ gen.)
+не'сколько = several, a few (+ gen.)
+ско'лько = how much / how many (+ gen.)
+кило' = kilo (n, indecl.)
+грамм = gram (m)
+буты'лка = bottle (f)
+па'чка = packet (f)
+ба'нка = jar; can (f)
+кусо'к = piece (m) — pl. куски'
+литр = litre (m)
+полкило' = half a kilo
+#10 Having
+у меня' есть … = I have …
+у меня' нет … = I don't have …
+нет (+ gen.) = there isn't / there aren't
+#10 Prepositions (+ gen.)
+у = by, at (someone's place)
+без = without
+для = for (the benefit of)
+из = from, out of
+от = from (a person; away from)
+до = as far as; until; before
+по'сле = after
+о'коло = near; about (approximately)
+напро'тив = opposite
+ли = whether (question particle)
+#10 Family
+семья' = family (f)
+роди'тели = parents (pl.)
+де'душка = grandfather (m)
+ба'бушка = grandmother (f)
+дя'дя = uncle (m)
+тётя = aunt (f)
+#10 Travel things
+биле'т = ticket (m)
+па'спорт = passport (m)
+ви'за = visa (f)
+бага'ж = luggage (m)
+чемода'н = suitcase (m)
+ключ = key (m) — pl. ключи'
+вре'мя = time (n)
+соба'ка = dog (f)
+ко'шка = cat (f)
+телеви'зор = television (m)
+#11 Time words
+был, была', бы'ло, бы'ли = was / were
+вчера' = yesterday
+давно' = long ago; for a long time
+неда'вно = recently
+ра'ньше = before, previously
+наза'д = ago
+тогда' = then, at that time
+пото'м = then, afterwards
+#11 Reflexive verbs
+учи'ться = to study, be a student (учу'сь, у'чишься)
+одева'ться = to get dressed
+мы'ться = to wash (oneself) (мо'юсь, мо'ешься)
+начина'ться = to begin (intrans.)
+конча'ться = to end (intrans.)
+возвраща'ться = to return, come back
+встреча'ться = to meet (each other)
+смея'ться = to laugh (смею'сь, смеёшься)
+улыба'ться = to smile
+просыпа'ться = to wake up
+ложи'ться спать = to go to bed
+находи'ться = to be located
+#11 History
+царь = tsar (m)
+столи'ца = capital (f)
+река' = river (f)
+мост = bridge (m) — на мосту'
+век = century (m)
+война' = war (f)
+исто'рия = history; story (f)
+строи'ть = to build (impf.)
+основа'ть = to found (pf.)
+#12 Future & giving
+бу'ду, бу'дешь = I will (be), you will (be)
+дава'ть = to give (impf.) (даю', даёшь)
+дать = to give (pf.) (дам, дашь, даст, дади'м, дади'те, даду'т)
+нра'виться = to please (мне нра'вится … = I like …)
+понра'виться = to please (pf.)
+сказа'ть = to say, tell (pf.) (скажу', ска'жешь)
+прочита'ть = to read (pf.)
+написа'ть = to write (pf.)
+сде'лать = to do, make (pf.)
+купи'ть = to buy (pf.) (куплю', ку'пишь)
+позвони'ть = to phone (pf.) (+ dat.)
+помо'чь = to help (pf.) (+ dat.) (помогу', помо'жешь)
+показа'ть = to show (pf.) (покажу', пока'жешь)
+заказа'ть = to order (pf.) (закажу', зака'жешь)
+пригласи'ть = to invite (pf.) (приглашу', пригласи'шь)
+#12 Restaurant
+меню' = menu (n, indecl.)
+официа'нт = waiter (m)
+счёт = bill (m)
+за'втрак = breakfast (m)
+обе'д = lunch (m)
+у'жин = dinner, supper (m)
+десе'рт = dessert (m)
+пи'во = beer (n)
+ку'рица = chicken (f)
+карто'шка = potatoes (f, coll.)
+моро'женое = ice cream (n)
+пиро'г = pie (m)
+блины' = pancakes (pl.)
+ви'лка = fork (f)
+ло'жка = spoon (f)
+таре'лка = plate (f)
+ча'шка = cup (f)
+стака'н = glass (m)
+гость = guest (m)
+в го'сти = (to go) visiting
+в гостя'х = (to be) visiting
+#13 Aspect pairs
+открыва'ть / откры'ть = to open
+закрыва'ть / закры'ть = to close
+реша'ть / реши'ть = to decide; to solve
+начина'ть / нача'ть = to begin (начну', начнёшь)
+конча'ть / ко'нчить = to finish
+забыва'ть / забы'ть = to forget (забу'ду, забу'дешь)
+спра'шивать / спроси'ть = to ask (спрошу', спро'сишь)
+отвеча'ть / отве'тить = to answer (отве'чу, отве'тишь)
+получа'ть / получи'ть = to receive, get
+объясня'ть / объясни'ть = to explain
+узнава'ть / узна'ть = to find out; to recognise
+встреча'ть / встре'тить = to meet (встре'чу, встре'тишь)
+#13 Words
+уже' = already
+ещё не = not yet
+наконе'ц = at last, finally
+сра'зу = at once
+вдруг = suddenly
+сего'дня = today
+весь (вся, всё, все) = all, the whole
+#14 Impersonal
+мо'жно = one may; it's possible
+нельзя' = one mustn't; it's impossible
+на'до = (one) must, needs to
+ну'жно = (it's) necessary
+пора' = it's time (to)
+легко' = (it's) easy
+тру'дно = (it's) difficult
+хо'лодно = (it's) cold
+тепло' = (it's) warm
+жа'рко = (it's) hot
+ве'село = (it's) fun, cheerful
+ску'чно = (it's) boring
+мне ску'чно = I'm bored
+жаль = (it's) a pity
+#14 Weather & time
+пого'да = weather (f)
+дождь = rain (m)
+снег = snow (m)
+ве'тер = wind (m)
+со'лнце = sun (n)
+идёт дождь = it's raining
+за'втра = tomorrow
+послеза'втра = the day after tomorrow
+ско'ро = soon
+ра'но = early
+по'здно = late
+мочь = to be able, can (могу', мо'жешь; мог, могла')
+#15 Requests
+сади'тесь = sit down
+входи'те = come in
+скажи'те = tell (me)
+покажи'те = show (me)
+да'йте = give (me)
+повтори'те = repeat
+подожди'те = wait
+помоги'те = help!
+иди'те сюда' = come here
+не волну'йтесь = don't worry
+алло' = hello (on the phone)
+мину'точку = just a moment
+за'нято = engaged, busy (line)
+переда'ть = to pass on (pf.) (переда'м, переда'шь)
+#15 Getting around
+авто'бус = bus (m)
+трамва'й = tram (m)
+тролле'йбус = trolleybus (m)
+по'езд = train (m)
+остано'вка = stop (bus, tram) (f)
+ста'нция = station (metro) (f)
+доро'га = road; way (f)
+переходи'ть / перейти' = to cross
+повора'чивать / поверну'ть = to turn
+заблуди'ться = to get lost (pf.)
+сюда' = here (to here)
+туда' = there (to there)
+отсю'да = from here
+далеко' = far
+бли'зко = near, close
+ря'дом = nearby; next door
+#16 Prepositions (+ instr.)
+с = with
+ме'жду = between
+над = above, over
+под = under
+пе'ред = in front of; just before
+за = behind; beyond
+ря'дом с = next to
+#16 Verbs (+ instr.)
+рабо'тать = to work (as …)
+стать = to become (pf.) (ста'ну, ста'нешь)
+занима'ться = to study; to do (a sport)
+интересова'ться = to be interested in
+по'льзоваться = to use
+#16 Jobs & people
+инжене'р = engineer (m)
+учи'тель = teacher (m) — pl. учителя'
+писа'тель = writer (m)
+учёный = scientist, scholar (m)
+музыка'нт = musician (m)
+перево'дчик = translator, interpreter (m)
+во'дитель = driver (m)
+сосе'д = neighbour (m) — pl. сосе'ди
+внук = grandson (m)
+вну'чка = granddaughter (f)
+#16 Times of day & seasons
+у'тром = in the morning
+днём = in the afternoon
+ве'чером = in the evening
+но'чью = at night
+весно'й = in spring
+ле'том = in summer
+о'сенью = in autumn
+зимо'й = in winter
+`);
+
+GRAMMAR_SRC.push(`
+#9
+What case follows 1 (один, одна, одно)? || Nominative singular; один agrees in gender || один рубль, одна книга || one rouble, one book
+What case follows 2, 3 and 4? || Genitive singular. два is used with m./n. nouns, две with f. nouns || два рубля, две книги || two roubles, two books
+What case follows 5–20? || Genitive plural || пять рублей, десять книг || five roubles, ten books
+What do compound numbers agree with? || The last word of the number || двадцать один рубль, двадцать два рубля || 21 roubles, 22 roubles
+Genitive singular of masculine and neuter nouns? || -а / -я || нет хлеба, нет моря || there's no bread, there's no sea
+Genitive singular of feminine nouns? || -ы / -и (Spelling Rule 1 applies) || нет воды, нет книги || there's no water, there's no book
+Genitive plural of masculine nouns? || -ов (hard), -ев (after й), -ей (after ь, ж, ч, ш, щ) || пять студентов, музеев, рублей, ножей || five students, museums, roubles, knives
+Genitive plural of feminine and neuter nouns in -а/-о? || No ending (a "zero" ending), sometimes with a fleeting vowel added || книга → книг, слово → слов, бутылка → бутылок || books, words, bottles
+Genitive plural of nouns in -ь (f) and -е (n)? || -ей for -ь; -ей or -ий for -е || дверей, морей, зданий || doors, seas, buildings
+What case follows много, мало, несколько, сколько? || Genitive (plural for things you count, singular for things you don't) || много книг, мало времени || many books, little time
+How do you say "a bottle of" or "a kilo of"? || Container + genitive || бутылка вина, кило яблок || a bottle of wine, a kilo of apples
+How is the genitive used to mean "of"? || The owner goes in the genitive after the thing owned || машина брата, центр города || (my) brother's car, the centre of town
+#10
+How do you say "I have"? || у + genitive pronoun + есть + nominative || У меня есть машина. || I have a car.
+Genitive forms of the personal pronouns? || меня, тебя, его (у него), её (у неё), нас, вас, их (у них). Add н- after prepositions || У него есть брат. || He has a brother.
+How do you say "I don't have"? || у + gen. + нет + genitive of the thing || У меня нет времени. || I don't have time.
+How do you say "there isn't any"? || нет + genitive || Здесь нет банка. || There's no bank here.
+How do you say "there wasn't" and "there won't be"? || не было / не будет + genitive (always neuter) || Вчера не было дождя. || There was no rain yesterday.
+Which common prepositions take the genitive? || у, без, для, из, от, до, после, около, напротив, из-за || после обеда, без сахара || after lunch, without sugar
+Genitive singular adjective endings? || m./n.: -ого / -его (read -ovo); f.: -ой / -ей || нет нового словаря, нет новой книги || there's no new dictionary, there's no new book
+How do you say "whether" or "if" in indirect questions? || Put the stressed word first, followed by ли || Я не знаю, дома ли он. || I don't know whether he's at home.
+у + person: what does it mean besides "have"? || "At someone's place" (like French chez) || Я был у брата. || I was at my brother's.
+из or с: how do you say "from"? || из is the opposite of в; с is the opposite of на (both + gen.) || из Москвы, с почты || from Moscow, from the post office
+#11
+How do you form the past tense? || Drop -ть and add -л (m), -ла (f), -ло (n), -ли (pl.) || читать → читал, читала, читали || read (past)
+What does the past tense agree with? || The gender and number of the subject (not the person) || Она читала. Мы читали. || She read. We read.
+What are the past-tense forms of быть? || был, была, было, были (не был, не была …) || Где ты был вчера? || Where were you yesterday?
+Name some irregular past tenses. || идти → шёл, шла, шли; мочь → мог, могла; есть → ел, ела || Он шёл домой. || He was walking home.
+What does -ся / -сь mean on a verb? || A reflexive or intransitive verb ("oneself" or no direct object). -ся after a consonant, -сь after a vowel || Я одеваюсь. Урок начинается. || I'm getting dressed. The lesson is beginning.
+How do reflexive verbs work in the past tense? || -лся, -лась, -лось, -лись || Фильм начался в семь. || The film began at seven.
+How do you say "ago"? || A time phrase + назад || три года назад || three years ago
+How do you say "in" a year? || в + prepositional ordinal + году || в 1703 (тысяча семьсот третьем) году || in 1703
+#12
+How do you form the imperfective future? || буду, будешь … + imperfective infinitive || Я буду читать. || I will be reading. / I'll read (regularly).
+How do you form the perfective future? || Conjugate a perfective verb using present-tense endings || Я прочитаю книгу. || I will read (finish) the book.
+What is aspect? || Imperfective = a process, repetition, or the action in general. Perfective = a single completed action with a result || читать / прочитать || to read / to read through
+What are the common ways to form a perfective? || Add a prefix (делать → сделать), change the suffix (решать → решить), or use a different word (говорить → сказать) || Я сделаю это завтра. || I'll do it tomorrow.
+Does a perfective verb have a present tense? || No. Its "present" forms mean the future || Я позвоню. || I'll phone.
+What is the dative case used for? || The indirect object ("to / for someone"), after к and по, and in impersonal phrases || Я даю книгу брату. || I give the book to (my) brother.
+Dative singular noun endings? || m./n.: -у / -ю; f.: -е (-и for -ия and -ь) || брату, сестре, матери || to the brother, to the sister, to the mother
+Dative forms of the personal pronouns? || мне, тебе, ему, ей, нам, вам, им (нему, ней, ним after prepositions) || Дай мне, пожалуйста. || Give (it) to me, please.
+How do you say "I like" with нравиться? || The person liking is dative; the thing liked is the subject || Мне нравится Москва. Мне нравятся книги. || I like Moscow. I like books.
+Conjugate the perfective дать. || дам, дашь, даст, дадим, дадите, дадут || Я дам тебе ключ. || I'll give you the key.
+What is Spelling Rule 3? || After г, к, х, ж, ч, ш, щ, ц, write а and у, not я and ю || лежат, кричу || (they) lie, (I) shout
+What is Spelling Rule 4? || After ц, endings take ы, not и (ци still appears inside words, e.g. станция) || улицы, отцы, огурцы || streets, fathers, cucumbers
+Prepositional plural ending? || -ах / -ях for all genders || в магазинах, о детях || in the shops, about the children
+Dative plural ending? || -ам / -ям || студентам, детям || to the students, to the children
+#13
+Imperfective or perfective in the past? || Perfective = completed once, with a result. Imperfective = process, repeated, or just "did it happen at all?" || Я читал книгу. Я прочитал книгу. || I was reading / have read a book. I read (finished) the book.
+Which aspect describes repeated past actions? || Imperfective || Каждый день он звонил маме. || Every day he phoned his mum.
+Which aspect describes a sequence of events? || Perfective || Он встал, оделся и ушёл. || He got up, got dressed and left.
+How do you ask "Have you ever …?" || Imperfective past || Вы читали «Анну Каренину»? || Have you (ever) read Anna Karenina?
+How does reported speech work? || Keep the tense of the original words || Он сказал, что живёт в Москве. || He said that he lived in Moscow (lit. "lives").
+How do you report a question? || Use the original question word, or ли for yes/no questions || Она спросила, где я живу. || She asked where I lived.
+Which aspect usually follows начинать, кончать, продолжать? || Imperfective infinitive || Он начал читать. || He began to read.
+What does the imperfective mean with "not" in the past? || Often "didn't do it at all, didn't intend to" || Я не закрывал окно. || I didn't (ever) close the window.
+#14
+Which aspect follows нельзя? || Imperfective = "mustn't"; perfective = "can't (is impossible)" || Здесь нельзя курить. Окно нельзя открыть. || No smoking here. The window can't be opened.
+How do impersonal adverb sentences work? || Adverb in -о + the person in the dative; no subject || Мне холодно. Ему скучно. || I'm cold. He's bored.
+How do you say "need to" or "must"? || dative + надо / нужно + infinitive || Мне надо идти. || I need to go.
+How do you say "I need (a thing)"? || dative + нужен / нужна / нужно / нужны, agreeing with the thing || Мне нужна машина. || I need a car.
+How do impersonal sentences go into the past and future? || Add было / будет || Мне было холодно. Будет жарко. || I was cold. It will be hot.
+можно or нельзя? || можно = may, it's allowed or possible; нельзя = mustn't, or can't || Можно войти? || May I come in?
+Which aspect is used for a single future result? || Perfective || Я напишу письмо завтра. || I'll write the letter tomorrow.
+Which aspect is used for a future process or habit? || Imperfective (буду + inf.) || Я буду писать каждый день. || I'll write every day.
+#15
+How do you form the imperative? || Take the "они" stem: after a vowel add -й; after a consonant add -и (if the ending is stressed in я-form) or -ь || читают → читай(те); говорят → говори(те); встанут → встань || read! speak! get up!
+When do you add -те? || For вы (polite or plural) || Скажите, пожалуйста … || Tell me, please …
+Which aspect is used for positive requests? || Perfective for one-off requests; imperfective for invitations and general instructions || Закройте окно. Садитесь! || Close the window. Sit down!
+Which aspect is used for "don't"? || Imperfective || Не открывайте окно. || Don't open the window.
+What is the exception for warnings? || Не + perfective = "mind you don't …" || Не забудь! || Don't forget!
+How do you say "let's"? || давай(те) + perfective мы-form, or давай(те) + imperfective infinitive || Давайте пойдём. Давай читать. || Let's go. Let's read.
+How do you say "let him / let her"? || пусть + third-person verb || Пусть он позвонит. || Let him phone.
+Name some irregular imperatives. || дать → дай(те); есть → ешь(те); пить → пей(те) || Дайте, пожалуйста, хлеб. || Give me the bread, please.
+#16
+Instrumental singular noun endings? || m./n.: -ом / -ем (-ём if stressed); f.: -ой / -ей; f. -ь: -ью || с братом, с сестрой, с матерью || with (my) brother, sister, mother
+Instrumental forms of the personal pronouns? || мной, тобой, им (ним), ей (ней), нами, вами, ими (ними) || Пойдём со мной. || Come with me.
+Instrumental plural ending? || -ами / -ями || с друзьями, с детьми (irregular) || with friends, with children
+Instrumental adjective endings? || m./n.: -ым / -им; f.: -ой / -ей; pl.: -ыми / -ими || с новым другом || with a new friend
+What is the instrumental used for besides "with"? || The tool or means; how you travel; parts of the day and seasons || писать ручкой, ехать поездом, летом || write with a pen, go by train, in summer
+Which verbs take the instrumental? || работать, стать, быть (past/future), заниматься, интересоваться, пользоваться || Он стал врачом. || He became a doctor.
+мы с тобой: what does it mean? || "you and I" (lit. "we with you") || Мы с братом были в Москве. || My brother and I were in Moscow.
+How do you say "and" in food phrases? || с + instrumental || чай с лимоном, хлеб с маслом || tea with lemon, bread and butter
+Which prepositions take the instrumental? || с, между, над, под, перед, за (location) || над столом, под столом || above the table, under the table
+How do Russian surnames decline? || Like adjectives in some cases. -ов/-ин: instr. -ым (m.), -ой (f.) || с Ивановым, с Ивановой || with Ivanov, with Ivanova
+`);
+
+VOCAB_SRC.push(`
+#17 Months
+янва'рь = January (m)
+февра'ль = February (m)
+март = March (m)
+апре'ль = April (m)
+май = May (m)
+ию'нь = June (m)
+ию'ль = July (m)
+а'вгуст = August (m)
+сентя'брь = September (m)
+октя'брь = October (m)
+ноя'брь = November (m)
+дека'брь = December (m)
+#17 Days
+понеде'льник = Monday (m)
+вто'рник = Tuesday (m)
+среда' = Wednesday (f) — в сре'ду
+четве'рг = Thursday (m)
+пя'тница = Friday (f)
+суббо'та = Saturday (f)
+воскресе'нье = Sunday (n)
+#17 Ordinals
+второ'й = second
+тре'тий (тре'тья, тре'тье) = third
+четвёртый = fourth
+пя'тый = fifth
+шесто'й = sixth
+седьмо'й = seventh
+восьмо'й = eighth
+девя'тый = ninth
+деся'тый = tenth
+двадца'тый = twentieth
+со'тый = hundredth
+#17 Time & age
+час = hour; one o'clock (m)
+мину'та = minute (f)
+секу'нда = second (f)
+полови'на = half (f)
+че'тверть = quarter (f)
+кото'рый час? = what time is it?
+ско'лько сейча'с вре'мени? = what time is it now?
+год = year (m) — 5 лет
+ме'сяц = month (m)
+неде'ля = week (f)
+день = day (m) — pl. дни
+число' = date; number (n)
+ско'лько вам лет? = how old are you?
+роди'ться = to be born (pf.) (роди'лся, родила'сь)
+день рожде'ния = birthday (m)
+жизнь = life (f)
+умере'ть = to die (pf.) (у'мер, умерла')
+#18 Comparatives
+бо'льше = more; bigger
+ме'ньше = less; smaller
+лу'чше = better
+ху'же = worse
+ста'рше = older (of people)
+мла'дше = younger
+доро'же = more expensive
+деше'вле = cheaper
+бли'же = nearer
+да'льше = further
+вы'ше = higher; taller
+ни'же = lower; shorter
+ча'ще = more often
+ле'гче = easier
+интере'снее = more interesting
+чем = than
+гора'здо = much (+ comparative)
+са'мый = the most (+ adjective)
+лу'чший = best; better
+кото'рый = who, which, that (relative)
+#18 Siberia
+Сиби'рь = Siberia (f)
+о'зеро = lake (n) — pl. озёра
+гора' = mountain (f) — pl. го'ры
+тайга' = taiga, northern forest (f)
+мир = world; peace (m)
+страна' = country (f)
+грани'ца = border (f) — за грани'цей
+населе'ние = population (n)
+глубо'кий = deep
+высо'кий = high, tall
+дли'нный = long
+холо'дный = cold
+#19 Conditional & duty
+бы = would (conditional particle)
+е'сли = if
+е'сли бы = if (unreal condition)
+до'лжен (должна', должны') = must; is supposed to
+ка'жется = it seems
+наве'рное = probably
+коне'чно = of course
+к сожале'нию = unfortunately
+рассе'янный = absent-minded
+#19 Verbs
+иска'ть = to look for (ищу', и'щешь)
+найти' = to find (pf.) (найду', найдёшь; нашёл, нашла')
+теря'ть / потеря'ть = to lose
+по'мнить = to remember
+вспомина'ть / вспо'мнить = to recall
+наде'яться = to hope (наде'юсь, наде'ешься)
+мечта'ть = to dream (of)
+сове'товать / посове'товать = to advise (+ dat.)
+обеща'ть / пообеща'ть = to promise
+#19 Prefixed verbs
+переписа'ть = to rewrite (pf.)
+дочита'ть = to finish reading (pf.)
+заговори'ть = to start talking (pf.)
+поговори'ть = to have a talk (pf.)
+#20 Pairs of motion verbs
+ходи'ть = to go on foot (round trips, habits) (хожу', хо'дишь)
+е'здить = to go by transport (round trips, habits) (е'зжу, е'здишь)
+бежа'ть = to run (one direction) (бегу', бежи'шь, бегу'т)
+бе'гать = to run (around, habitually)
+лете'ть = to fly (one direction) (лечу', лети'шь)
+лета'ть = to fly (around, habitually)
+плыть = to swim; to sail (one direction) (плыву', плывёшь)
+пла'вать = to swim (around, habitually)
+нести' = to carry (one direction) (несу', несёшь; нёс, несла')
+носи'ть = to carry (around); to wear
+вести' = to lead (one direction) (веду', ведёшь; вёл, вела')
+води'ть = to lead (around); to drive (a car)
+везти' = to transport (one direction) (везу', везёшь; вёз)
+вози'ть = to transport (around)
+#20 Prefixed motion
+пойти' = to set off (on foot) (pf.) (пойду'; пошёл)
+пое'хать = to set off (by transport) (pf.)
+прийти' = to arrive, come (pf.) (приду', придёшь; пришёл)
+прие'хать = to arrive (by transport) (pf.) (прие'ду)
+уйти' = to leave, go away (pf.) (уйду'; ушёл)
+уе'хать = to leave (by transport) (pf.)
+вы'йти = to go out (pf.) (вы'йду; вы'шел)
+войти' = to go in, enter (pf.) (войду'; вошёл)
+подойти' = to approach (pf.) (+ к)
+зайти' = to drop in (pf.)
+принести' = to bring (pf.) (принесу'; принёс)
+привезти' = to bring (by transport) (pf.)
+#20 Words
+самолёт = aeroplane (m)
+пешко'м = on foot
+на маши'не = by car
+#21 свой & чтобы
+свой (своя', своё, свои') = one's own (belonging to the subject)
+что'бы = in order to; so that
+хоте'ть, что'бы … = to want (someone) to …
+проси'ть / попроси'ть = to ask (for), request (прошу', про'сишь)
+#21 Hotel
+но'мер = hotel room; number (m) — pl. номера'
+ва'нная = bathroom (f)
+душ = shower (m)
+горя'чая вода' = hot water
+крова'ть = bed (f)
+одея'ло = blanket (n)
+поду'шка = pillow (f)
+шум = noise (m)
+шу'мно = (it's) noisy
+жа'ловаться / пожа'ловаться = to complain (жа'луюсь)
+администра'тор = receptionist, manager (m)
+убира'ть / убра'ть = to tidy, clean (уберу', уберёшь)
+не рабо'тает = (it) doesn't work
+#21 Society
+револю'ция = revolution (f)
+рома'н = novel (m)
+поме'щик = landowner (m)
+крестья'нин = peasant (m) — pl. крестья'не
+свобо'да = freedom (f)
+о'бщество = society (n)
+#22 Number words
+о'ба (о'бе) = both
+дво'е = two (collective)
+тро'е = three (collective)
+че'тверо = four (collective)
+полтора' (полторы') = one and a half
+пол- = half (полчаса' = half an hour)
+треть = a third (f)
+проце'нт = per cent (m)
+миллио'н = million (m)
+миллиа'рд = billion (m)
+сре'дний = average; middle
+приблизи'тельно = approximately
+#22 Marriage
+брак = marriage (m)
+разво'д = divorce (m)
+жени'ться = to marry (of a man) (на + prep.)
+вы'йти за'муж = to marry (of a woman) (за + acc.)
+жена'т = married (of a man)
+за'мужем = married (of a woman)
+#23 Time expressions
+ка'ждый = every
+це'лый = whole, entire
+ча'сто = often
+ре'дко = rarely
+обы'чно = usually
+до'лго = for a long time
+че'рез (+ acc.) = in, after (a time) — че'рез час
+на (+ acc.) = for (an intended period) — на неде'лю
+за (+ acc.) = in, within (time taken)
+на э'той неде'ле = this week
+в про'шлом году' = last year
+в бу'дущем году' = next year
+пока' не = until
+как то'лько = as soon as
+пе'ред тем как = before (+ clause)
+по'сле того' как = after (+ clause)
+с тех пор = since then
+опа'здывать / опозда'ть = to be late
+успева'ть / успе'ть = to have time to, manage
+проводи'ть / провести' = to spend (time) (проведу', проведёшь)
+#24 Negatives
+никто' = nobody
+ничего' = nothing
+никогда' = never
+нигде' = nowhere (location)
+никуда' = (to) nowhere
+ника'к = in no way
+никако'й = no (… at all), not any
+ни … ни = neither … nor
+не'кого = there's nobody (to …)
+не'чего = there's nothing (to …)
+не'где = there's nowhere (to …)
+не'когда = there's no time (to …)
+вообще' = in general; (with не) at all
+совсе'м = completely; (with не) not at all
+ни ра'зу = not once
+анана'с = pineapple (m)
+бана'н = banana (m)
+#25 Diminutives
+до'мик = little house (m)
+ру'чка = pen; little hand (f)
+ко'шечка = kitty (f)
+соба'чка = doggy (f)
+ма'мочка = mummy (f)
+со'лнышко = sunshine; darling (n)
+мину'тка = a minute, a sec (f)
+#25 Name forms
+Ва'ня = Vanya (from Ива'н)
+Са'ша = Sasha (from Алекса'ндр / Алекса'ндра)
+Ма'ша = Masha (from Мари'я)
+Ле'на = Lena (from Еле'на)
+Ди'ма = Dima (from Дми'трий)
+Та'ня = Tanya (from Татья'на)
+Воло'дя = Volodya (from Влади'мир)
+Ната'ша = Natasha (from Ната'лья)
+Серёжа = Seryozha (from Серге'й)
+О'ля = Olya (from О'льга)
+Ми'ша = Misha (from Михаи'л)
+#25 Politeness
+бу'дьте добры' = would you be so kind
+не могли' бы вы … = could you …
+разреши'те = allow me; may I
+прости'те = forgive me, I'm sorry
+ничего' = it's nothing; never mind
+не' за что = don't mention it
+с удово'льствием = with pleasure
+#25 Fairy tales
+ска'зка = fairy tale (f)
+лиса' = fox (f)
+волк = wolf (m)
+медве'дь = bear (m)
+за'яц = hare (m)
+#26 Indefinites
+кто'-то = someone
+что'-то = something
+где'-то = somewhere
+куда'-то = (to) somewhere
+когда'-то = once, at one time
+како'й-то = some (kind of)
+кто'-нибудь = anyone, someone (or other)
+что'-нибудь = anything, something (or other)
+где'-нибудь = anywhere
+когда'-нибудь = ever; some day
+ко'е-что = a thing or two
+#26 Letters
+дорого'й / дорога'я = dear (informal)
+уважа'емый = dear, respected (formal)
+с уваже'нием = yours sincerely
+целу'ю = love (lit. "I kiss")
+обнима'ю = hugs (lit. "I embrace")
+конве'рт = envelope (m)
+ма'рка = stamp (f)
+а'дрес = address (m) — pl. адреса'
+посыла'ть / посла'ть = to send (пошлю', пошлёшь)
+отправля'ть / отпра'вить = to send off, dispatch
+по'дпись = signature (f)
+отве'т = answer, reply (m)
+#27 Film
+фильм = film (m)
+режиссёр = director (film) (m)
+актёр = actor (m)
+актри'са = actress (f)
+геро'й = hero; character (m)
+роль = role (f)
+снима'ть / снять фильм = to shoot a film (сниму', сни'мешь)
+экра'н = screen (m)
+зри'тель = viewer, spectator (m)
+сюже'т = plot (m)
+#27 Participles
+напи'санный = written
+сде'ланный = made, done
+про'данный = sold
+постро'енный = built
+переведённый = translated
+откры'тый = opened, open
+закры'тый = closed
+люби'мый = favourite, loved
+ви'димый = visible
+#28 Verbal adverbs
+чита'я = (while) reading
+говоря' = (while) speaking
+зна'я = knowing
+улыба'ясь = smiling
+прочита'в = having read
+сде'лав = having done
+уви'дев = having seen
+верну'вшись = having returned
+#28 History
+импера'тор = emperor (m)
+флот = navy, fleet (m)
+рефо'рма = reform (f)
+борода' = beard (f)
+побе'да = victory (f)
+госуда'рство = state (n)
+наро'д = people, nation (m)
+Евро'па = Europe (f)
+си'льный = strong
+вели'кий = great
+#28 Cooking
+гриб = mushroom (m) — pl. грибы'
+лук = onion(s) (m)
+огуре'ц = cucumber (m) — pl. огурцы'
+смета'на = sour cream (f)
+соль = salt (f)
+пе'рец = pepper (m)
+ма'сло = butter; oil (n)
+кастрю'ля = saucepan (f)
+вари'ть / свари'ть = to boil, cook
+жа'рить / пожа'рить = to fry
+ре'зать / наре'зать = to cut, slice (ре'жу, ре'жешь)
+добавля'ть / доба'вить = to add (доба'влю)
+#29 Active participles
+чита'ющий = (who is) reading
+живу'щий = living
+рабо'тающий = working
+сле'дующий = next, following
+бу'дущий = future
+бы'вший = former
+#29 Formal style
+явля'ться (+ instr.) = to be (formal)
+состоя'ть из = to consist of
+располо'жен = situated
+порт = port (m)
+океа'н = ocean (m)
+Ти'хий океа'н = Pacific Ocean
+дворе'ц = palace (m) — pl. дворцы'
+зда'ние = building (n)
+карти'на = painting, picture (f)
+колле'кция = collection (f)
+#29 Short adjectives
+рад (ра'да, ра'ды) = glad
+гото'в (гото'ва) = ready
+за'нят (занята') = busy
+свобо'ден (свобо'дна) = free
+прав (права') = right (correct)
+бо'лен (больна') = ill
+уве'рен (уве'рена) = sure, certain
+согла'сен (согла'сна) = agreed, in agreement
+дово'лен (дово'льна) = pleased, satisfied
+похо'ж (похо'жа) на (+ acc.) = similar to, looks like
+#30 Particles
+же = (emphasis) — then, indeed
+ведь = after all, you know
+ну = well …
+-ка = softens a command (скажи'-ка)
+да'же = even
+ра'зве = really? surely not?
+неуже'ли = really? (surprise)
+вон = over there (pointing)
+то'лько = only
+лишь = only (formal)
+#30 Abbreviations
+РФ {эр эф} = Russian Federation
+США {сэ шэ а} = USA
+МГУ {эм гэ у} = Moscow State University
+вуз = higher-education institution
+ЗАГС {загс} = registry office
+#30 Story words
+то'лстый = fat; thick
+то'нкий = thin
+чино'вник = official, civil servant (m)
+чин = rank (m)
+друг де'тства = childhood friend
+`);
+
+GRAMMAR_SRC.push(`
+#17
+How do you say "at" a time on the clock? || в + accusative: в час, в два часа, в пять часов || Я приду в три часа. || I'll come at three o'clock.
+What case does час take after numbers? || 1 час; 2–4 часа (gen. sg.); 5+ часов (gen. pl.) || Сейчас четыре часа. || It's four o'clock.
+How do you say "half past"? || половина + ordinal of the NEXT hour (genitive) || половина третьего || half past two (lit. "half of the third")
+How do you say "on" a day of the week? || в + accusative || в понедельник, в среду || on Monday, on Wednesday
+How do you say "in" a month? || в + prepositional || в мае, в январе || in May, in January
+How do you give a date? || Neuter ordinal + month in the genitive; "on" a date = ordinal in the genitive || Сегодня пятое мая. Я родился пятого мая. || Today is the fifth of May. I was born on the fifth of May.
+How do you state your age? || Dative person + number + год / года / лет || Мне двадцать один год. Ей тридцать лет. || I'm 21. She's 30.
+What is the genitive plural of год? || лет (after 5+, много, сколько) || Сколько вам лет? || How old are you?
+How do ordinal numbers work? || Like adjectives (третий is soft: третья, третье) || первый урок, третья неделя || the first lesson, the third week
+How do you say "in" a year? || в + ordinal in the prepositional + году || в двухтысячном году || in 2000
+#18
+How do you form the short comparative? || Add -ее (-ей) to the stem || интересный → интереснее, быстрый → быстрее || more interesting, faster
+Name some irregular comparatives. || хороший → лучше; плохой → хуже; большой → больше; маленький → меньше; дорогой → дороже || Это лучше. || This is better.
+How do you say "than"? || чем, or put the thing compared in the genitive with the short comparative || Он старше, чем я. Он старше меня. || He's older than me.
+How do you form the long comparative? || более + adjective (it agrees like a normal adjective) || более интересная книга || a more interesting book
+How do you form the superlative? || самый + adjective (both agree) || самый большой город || the biggest city
+How do you say "much bigger" or "a bit bigger"? || гораздо / намного + comparative; по- + comparative = "a bit more" || гораздо больше, побольше || much bigger, a little bigger
+How does который agree? || It takes its gender and number from the noun it refers to, and its case from its role in its own clause || Девушка, которую я знаю … || The girl (whom) I know …
+How do you say "the more … the more"? || чем + comparative, тем + comparative || Чем больше, тем лучше. || The more the better.
+#19
+How do you form the conditional? || Past tense + бы || Я бы пошёл. || I would go.
+How do you make an unreal "if" sentence? || бы goes in BOTH halves, with the past tense: если бы …, … бы || Если бы я знал, я бы сказал. || If I had known, I would have said.
+Real or unreal "if"? || A real condition uses если + future (no бы) || Если будет дождь, я буду дома. || If it rains, I'll be at home.
+What does должен mean? || "must" or "is supposed to". It's a short adjective that agrees: должен, должна, должно, должны || Я должна идти. || I must go. (said by a woman)
+How do you put должен into the past? || должен + был / была / были || Он должен был позвонить. || He was supposed to phone.
+What does бы do in polite requests? || It softens them || Я хотел бы … Не могли бы вы …? || I would like … Could you …?
+How do prefixes change a verb? || They add meaning and usually make it perfective: пере- (again, across), до- (finishing), за- (beginning), по- (a little while) || дочитать, поговорить || to finish reading, to have a chat
+#20
+What is a "unidirectional" verb of motion? || One trip in one direction, happening now or at a given moment: идти, ехать, бежать, лететь, нести … || Я иду в магазин. || I'm going to the shop (now).
+What is a "multidirectional" verb of motion? || Round trips, repeated trips, motion in no set direction, or ability: ходить, ездить, бегать, летать, носить … || Я хожу в школу каждый день. || I go to school every day.
+How do you say "went and came back" in the past? || The multidirectional past || Вчера я ходил в кино. || Yesterday I went to the cinema (and came back).
+How do you say "set off"? || по- + unidirectional verb (perfective) || Он пошёл домой. || He set off home.
+Prefixes of motion: what do при-, у-, в-, вы- mean? || при- = arrive, у- = leave, в- = into, вы- = out of || Он пришёл. Она ушла. || He arrived. She left.
+More motion prefixes: под-, от-, пере-, за-? || под- = approach, от- = move away, пере- = cross, за- = drop in || Я зайду к тебе. || I'll drop in on you.
+How do prefixed motion verbs form aspect pairs? || prefix + multidirectional verb = imperfective; prefix + unidirectional verb = perfective || приходить / прийти, уезжать / уехать || arrive, leave
+How do you say "to" a person? || к + dative || Я иду к врачу. || I'm going to the doctor's.
+How do you say "from" a person? || от + genitive || Я иду от врача. || I'm coming from the doctor's.
+нести, вести or везти? || нести = carry on foot; вести = lead on foot; везти = carry by transport || Я несу сумку. || I'm carrying a bag.
+#21
+When do you use свой? || When the owner is the subject of the same clause. It replaces мой, твой, его, etc. || Он любит свою жену. || He loves his (own) wife.
+свою or его? || His own = свою; someone else's = его || Он взял свою книгу. Он взял его книгу. || He took his own book. He took his (another man's) book.
+Can свой be part of the subject? || Usually not. It refers back to the subject || Его брат живёт здесь. || His brother lives here. (not "свой брат")
+How do you say "in order to"? || чтобы + infinitive (same subject) || Я пришёл, чтобы помочь. || I came (in order) to help.
+How do you say "want someone to …"? || хотеть, чтобы + past tense || Я хочу, чтобы ты пришёл. || I want you to come.
+What tense follows чтобы when the subject changes? || Always the past tense, even when the meaning is present or future || Скажи ему, чтобы он позвонил. || Tell him to phone.
+#22
+How are 2, 3 and 4 declined? || два/две, двух, двум, двумя, двух; три: трёх, трём, тремя; четыре: четырёх, четырём, четырьмя || с двумя друзьями || with two friends
+How are 5 and above declined? || Like feminine nouns in -ь: пять, пяти, пяти, пятью, пяти || в пяти городах || in five cities
+How do numbers behave in the oblique cases? || The noun goes in the same case as the number (plural) || к трём часам || by three o'clock
+How does оба agree? || оба (m./n.), обе (f.); then oblique forms обоих / обеих || оба брата, обе сестры || both brothers, both sisters
+When are collective numerals used? || двое, трое, четверо … with people (especially males), with plural-only nouns, and with дети || У нас двое детей. || We have two children.
+How do you say fractions? || Ordinal (feminine) for the bottom + genitive: одна треть, две пятых || три четверти || three quarters
+How do you say "one and a half"? || полтора (m./n.) / полторы (f.) + genitive singular || полтора часа || an hour and a half
+#23
+How do you say "for" a period of time? || A plain accusative, no preposition || Я жил там год. || I lived there for a year.
+How do you say "for" an intended period? || на + accusative (after verbs of going or giving) || Я еду в Москву на неделю. || I'm going to Moscow for a week.
+How do you say "in" (the time something took)? || за + accusative, usually with a perfective verb || Он прочитал книгу за день. || He read the book in a day.
+How do you say "in" (after a time from now)? || через + accusative || Я вернусь через час. || I'll be back in an hour.
+How do you say "every"? || каждый + accusative || каждый день, каждую неделю || every day, every week
+How do you say "this / last / next week"? || на + prepositional || на этой неделе, на прошлой неделе || this week, last week
+How do you say "this / last / next year"? || в + prepositional || в этом году, в прошлом году || this year, last year
+How do you say "until" with a verb? || пока … не || Подожди, пока он не придёт. || Wait until he comes.
+#24
+What is the double negative rule? || Words in ни- always need не with the verb || Я никого не знаю. || I don't know anybody.
+Do ни- words change for case? || Yes, like кто and что. A preposition goes between ни and the pronoun || ни с кем, ни о чём || with nobody, about nothing
+What do не́кого, не́чего and не́где mean? || "There's nobody / nothing / nowhere to …". The verb is in the infinitive and the person in the dative || Мне нечего делать. || I've nothing to do.
+How do ни- and не- differ? || ни- (никто) = "nobody does it"; не́- (некого) = "there's nobody to do it" || Здесь некому помочь. || There's nobody here to help.
+What case follows a negated verb? || Often the genitive instead of the accusative, especially with abstract or indefinite objects || Я не вижу разницы. || I don't see any difference.
+Where does не go? || Directly before the word it negates || Не я это сделал. || It wasn't me who did it.
+#25
+How are diminutives formed? || With suffixes like -ик, -ок, -чик (m.), -ка, -очка, -ечка (f.), -ко, -ышко (n.) || дом → домик, вода → водичка, солнце → солнышко || little house, (nice) water, sunshine
+What do diminutives express? || Smallness, but also affection, politeness or informality || Минуточку! || Just a moment!
+How do Russian first names work? || Full name (formal) → short form (friends) → affectionate forms || Александр → Саша → Сашенька || Alexander → Sasha → Sashenka
+How do you address someone politely? || Use the first name + patronymic with вы || Иван Петрович, садитесь, пожалуйста. || Ivan Petrovich, please sit down.
+How do you make a request more polite? || Use не могли бы вы …, будьте добры, or a soft imperfective imperative || Будьте добры, передайте соль. || Would you pass the salt, please.
+#26
+-то or -нибудь? || -то = a specific "some-" that the speaker doesn't know or name; -нибудь = any one at all (questions, commands, the future) || Кто-то звонил. Позвони кому-нибудь. || Someone phoned. Phone someone (anyone).
+Which is used in questions: -то or -нибудь? || Usually -нибудь || Ты что-нибудь видел? || Did you see anything?
+What does кое- mean? || "A certain …", something the speaker knows but won't specify || Я тебе кое-что купил. || I've bought you something.
+How do these pronouns change for case? || The кто/что part declines and the particle stays the same || с кем-то, о чём-нибудь || with someone, about anything
+How do you begin and end letters? || Informal: Дорогой/Дорогая … ; Целую / Обнимаю. Formal: Уважаемый … ; С уважением || Дорогая Маша! || Dear Masha,
+Which way round do addresses go? || In traditional letters, the city first, then the street, and the name in the dative || Москва, ул. Тверская, д. 5, кв. 10 || Moscow, Tverskaya St, building 5, flat 10
+#27
+What is a passive participle? || An adjective made from a verb, meaning "(having been) done" || написанное письмо || a written letter
+How do you form past passive participles? || -анный/-янный from -ать/-ять verbs; -енный/-ённый from -ить verbs; -тый from some verbs || прочитать → прочитанный; построить → построенный; открыть → открытый || read, built, opened
+What are short-form passive participles used for? || Passive sentences, with быть for the past and future || Дом был построен в 1900 году. || The house was built in 1900.
+How do short passive participles agree? || написан, написана, написано, написаны || Письмо написано. || The letter is written.
+How is the stress shown in -ённый participles? || ё is always stressed: переведённый || переведённая книга || a translated book
+What is a present passive participle? || Imperfective verb + -емый/-имый (mainly bookish) || любимый, уважаемый || beloved, respected
+#28
+What are imperfective verbal adverbs? || "(While) doing": take the они-stem and add -я (-а after Spelling Rule letters) || читать → читая, говорить → говоря || (while) reading, (while) speaking
+What are perfective verbal adverbs? || "Having done": take the past stem and add -в (-вшись for -ся verbs) || прочитать → прочитав, вернуться → вернувшись || having read, having returned
+Who does a verbal adverb refer to? || The subject of the main verb || Читая книгу, он улыбался. || While reading the book, he was smiling.
+Do verbal adverbs change their endings? || No, they never change || Сделав работу, мы пошли домой. || Having done the work, we went home.
+Which verbal adverb is irregular? || быть → будучи; идти → идя; прийти → придя || Придя домой, он лёг. || On getting home, he lay down.
+#29
+How do you form present active participles? || Take the они-form, drop -т, add -щий: читают → читающий || человек, читающий газету || a person (who is) reading a newspaper
+How do you form past active participles? || Past stem + -вший (or -ший after a consonant) || читал → читавший, нёс → нёсший || (who) was reading, (who) was carrying
+Where are active participles used? || Mainly in writing. In speech, use который instead || студент, живущий в Москве = студент, который живёт в Москве || a student living in Moscow
+How do you form short adjectives? || Drop the ending: -, -а, -о, -ы. A fleeting е/о may appear in the masculine || свободный → свободен, свободна, свободно, свободны || free
+When must you use the short form? || With рад, должен, and in some phrases. Also when describing a temporary state || Я рад вас видеть. || I'm glad to see you.
+What is the difference between long and short adjectives as predicates? || Long = permanent quality; short = temporary state, or a relation to something || Он больной. Он болен. || He's a sick man. He's ill (now).
+What does является mean in formal style? || "is", followed by the instrumental (used in formal writing) || Москва является столицей России. || Moscow is the capital of Russia.
+#30
+How are abbreviations pronounced? || If they can be said as a word, they are (вуз, ЗАГС); otherwise each letter is named || США (сэ-шэ-а), МГУ (эм-гэ-у) || USA, Moscow State University
+What gender is an abbreviation? || Usually the gender of its main word || МГУ основан в 1755 году. (университет → m.) || Moscow State University was founded in 1755.
+What does the particle же do? || Adds emphasis ("after all", "indeed"); with тот, the same: тот же || Где же он? || Where on earth is he?
+What does ведь mean? || "After all", "you know" (appealing to something the listener knows) || Ведь я тебе говорил! || I told you, didn't I!
+ли, разве, неуже́ли: what's the difference? || ли = neutral question; разве = doubt, surprise ("surely not?"); неужели = strong disbelief ("can it really be?") || Неужели это правда? || Can that really be true?
+What does -ка do? || Softens an imperative into a friendly request || Скажи-ка мне … || Tell me, then …
+`);
+
+</script>
+<script>
+(function(){
+  const LESSONS = Array.from({length: 30}, (_, i) => i + 1);
+  const ACC = '́';
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const showStress = s => s.replace(/'/g, ACC);
+  const plain = s => s.replace(/'/g, '').replace(/́/g, '');
+
+  // ---------- parse data ----------
+  const CARDS = [];
+  VOCAB_SRC.join('\n').split('\n').reduce((ctx, raw) => {
+    const line = raw.trim();
+    if (!line) return ctx;
+    const h = line.match(/^#(\d+)\s+(.+)$/);
+    if (h) return { l: +h[1], cat: h[2] };
+    const i = line.indexOf(' = ');
+    if (i < 0) return ctx;
+    let ru = line.slice(0, i).trim();
+    const en = line.slice(i + 3).trim();
+    let say = null;
+    const m = ru.match(/\{([^}]*)\}/);
+    if (m) { say = m[1]; ru = ru.replace(m[0], '').trim(); }
+    CARDS.push({ type: 'v', l: ctx.l, cat: ctx.cat, ru, en, say: say || plain(ru), letter: ctx.cat === 'Alphabet' });
+    return ctx;
+  }, { l: 0, cat: '' });
+  GRAMMAR_SRC.join('\n').split('\n').reduce((ctx, raw) => {
+    const line = raw.trim();
+    if (!line) return ctx;
+    const h = line.match(/^#(\d+)\s*$/);
+    if (h) return { l: +h[1] };
+    const p = line.split(' || ');
+    if (p.length < 2) return ctx;
+    CARDS.push({ type: 'g', l: ctx.l, cat: 'Grammar', q: p[0], a: p[1], ex: p[2] || '', exEn: p[3] || '', say: plain(p[2] || '') });
+    return ctx;
+  }, { l: 0 });
+
+  // ---------- settings (remembered per browser) ----------
+  const store = {
+    get(k, d){ try { const v = localStorage.getItem('ru-fc-' + k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+    set(k, v){ try { localStorage.setItem('ru-fc-' + k, JSON.stringify(v)); } catch(e){} }
+  };
+  let activeLessons = new Set(store.get('lessons', [3,4,5]));
+  let mode = store.get('mode', 'v');            // v | g | both
+  let direction = store.get('dir', 'ru');       // ru = Russian first, en = English first
+  let autoSpeak = store.get('auto', true);
+  let slow = store.get('slow', false);
+  let voiceName = store.get('voice', '');
+
+  let deck = [], idx = 0, flipped = false, knownCount = 0, sessionTotal = 0, missed = [];
+
+  // ---------- speech ----------
+  let ruVoices = [];
+  let voicesLoaded = false;
+  const hasTTS = 'speechSynthesis' in window;
+  function rankVoice(v){
+    const n = v.name.toLowerCase();
+    if (n.includes('google')) return 0;
+    if (n.includes('online') || n.includes('natural')) return 1;
+    if (n.includes('milena') || n.includes('svetlana') || n.includes('dmitry')) return 2;
+    return 3;
+  }
+  function loadVoices(){
+    if (!hasTTS) return;
+    const all = window.speechSynthesis.getVoices();
+    if (all.length) voicesLoaded = true;
+    ruVoices = all.filter(v => v.lang && v.lang.toLowerCase().replace('_','-').startsWith('ru')).sort((a,b) => rankVoice(a) - rankVoice(b));
+    render();
+  }
+  function currentVoice(){
+    return ruVoices.find(v => v.name === voiceName) || ruVoices[0] || null;
+  }
+  function speak(text, btn){
+    if (!hasTTS || !text) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    const v = currentVoice();
+    if (v) u.voice = v;
+    u.rate = slow ? 0.6 : 0.85;
+    if (btn){
+      btn.classList.add('playing');
+      u.onend = u.onerror = () => btn.classList.remove('playing');
+    }
+    window.speechSynthesis.speak(u);
+  }
+  if (hasTTS){
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    setTimeout(() => { voicesLoaded = true; render(); }, 1500);
+  }
+
+  // ---------- deck ----------
+  function shuffle(arr){
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function buildDeck(list){
+    deck = list ? shuffle(list) : shuffle(CARDS.filter(c => activeLessons.has(c.l) && (mode === 'both' || c.type === mode)));
+    idx = 0; flipped = false; knownCount = 0; missed = []; sessionTotal = deck.length;
+    autoSpoken = -1;
+  }
+  function save(){
+    store.set('lessons', [...activeLessons]); store.set('mode', mode); store.set('dir', direction);
+    store.set('auto', autoSpeak); store.set('slow', slow); store.set('voice', voiceName);
+  }
+  function toggleLesson(n){
+    if (activeLessons.has(n)) activeLessons.delete(n); else activeLessons.add(n);
+    save(); buildDeck(); render();
+  }
+  function flip(){ flipped = !flipped; render(); }
+  function next(known){
+    if (idx >= deck.length) return;
+    if (known) knownCount++; else missed.push(deck[idx]);
+    idx++; flipped = false; render();
+  }
+
+  // ---------- render ----------
+  let autoSpoken = -1;
+  function count(n){ return CARDS.filter(c => c.l === n && (mode === 'both' || c.type === mode)).length; }
+
+  function controlsHtml(){
+    const seg = (name, opts, cur) => `<div class="ru-seg">${opts.map(([v, t]) => `<button data-${name}="${v}" class="${cur === v ? 'active' : ''}">${t}</button>`).join('')}</div>`;
+    const chips = LESSONS.map(n => {
+      const c = count(n);
+      return `<button class="ru-chip ${activeLessons.has(n) ? 'active' : ''}" data-lesson="${n}" title="Lesson ${n} · ${c} cards"${c ? '' : ' disabled style="opacity:.35"'}>${n}</button>`;
+    }).join('');
+    let voiceHtml = '';
+    if (!hasTTS){
+      voiceHtml = `<div class="ru-voice-warn">🔇 This browser can't play speech. Try Chrome, Edge or Safari.</div>`;
+    } else if (voicesLoaded && !ruVoices.length){
+      voiceHtml = `<div class="ru-voice-warn">🔇 <b>No Russian voice found on this device.</b> Audio will use a non-Russian voice or stay silent.<br>
+        <b>Windows:</b> Settings → Time &amp; language → Speech → <i>Add voices</i> → Russian, then reload. Or open this page in <b>Microsoft Edge</b> or <b>Chrome</b>, which include online Russian voices.<br>
+        <b>iPhone/iPad:</b> Settings → Accessibility → Spoken Content → Voices → Russian. <b>Android:</b> Settings → Text-to-speech → install Russian.</div>`;
+    }
+    const voiceSelect = ruVoices.length > 1
+      ? `<select id="ru-voice" aria-label="Russian voice">${ruVoices.map(v => `<option value="${esc(v.name)}" ${currentVoice() === v ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>` : '';
+    return `
+      <div class="ru-header">
+        <div class="ru-title"><span class="ru">Русский</span>Vocab &amp; Grammar</div>
+        <div class="ru-sub">Follows the lessons of <i>The New Penguin Russian Course</i> · <a class="ru-home" href="index.html">All sets</a></div>
+      </div>
+      ${voiceHtml}
+      <div class="ru-row">
+        <span class="ru-label">Study</span>${seg('mode', [['v','Vocab'],['g','Grammar'],['both','Both']], mode)}
+        <span class="ru-label" style="margin-left:6px">Show first</span>${seg('dir', [['ru','Russian'],['en','English']], direction)}
+      </div>
+      <div class="ru-row ru-voice-row">
+        <span class="ru-label">Audio</span>
+        <label class="ru-toggle"><input type="checkbox" id="ru-auto" ${autoSpeak ? 'checked' : ''}> auto-play</label>
+        <label class="ru-toggle"><input type="checkbox" id="ru-slow" ${slow ? 'checked' : ''}> slow</label>
+        ${voiceSelect}
+      </div>
+      <div class="ru-row"><span class="ru-label">Lessons</span>
+        <button class="ru-chip ghost" id="ru-all">All</button><button class="ru-chip ghost" id="ru-none">None</button></div>
+      <div class="ru-chips">${chips}</div>`;
+  }
+
+  function faceVocabRu(c){
+    const ru = showStress(c.ru);
+    const cls = c.letter ? 'letter' : (plain(c.ru).length > 14 ? 'long' : '');
+    return `<div class="ru-word ${cls}">${esc(ru)}</div>`;
+  }
+  function cardFaces(c){
+    const speakBtn = c.say ? `<button class="ru-speak" data-say="${esc(c.say)}" title="Play pronunciation (S)" aria-label="Play pronunciation">🔊</button>` : '';
+    const tags = `<span class="ru-tag">L${c.l}</span><span class="ru-cat">${esc(c.cat)}</span>`;
+    if (c.type === 'g'){
+      const ex = c.ex ? `<div class="ru-ex"><div class="ru-ex-ru">${esc(showStress(c.ex))}</div><div class="ru-ex-en">${esc(c.exEn)}</div></div>` : '';
+      return {
+        front: `${tags}<div class="ru-inner"><div class="ru-q">${esc(c.q)}</div></div><div class="ru-hint">tap to see the answer</div>`,
+        back: `${tags}<div class="ru-inner"><div class="ru-a">${esc(showStress(c.a))}</div>${ex}</div><div class="ru-hint">tap to flip back</div>${speakBtn}`
+      };
+    }
+    const ruSide = `${tags}<div class="ru-inner">${faceVocabRu(c)}</div>`;
+    const enSide = `${tags}<div class="ru-inner"><div class="ru-meaning">${esc(c.en)}</div>${direction === 'en' ? '' : `<div class="ru-small">${esc(showStress(c.ru))}</div>`}</div>`;
+    const enBack = `${tags}<div class="ru-inner">${faceVocabRu(c)}<div class="ru-small">${esc(c.en)}</div></div>`;
+    if (direction === 'en'){
+      return { front: enSide + `<div class="ru-hint">say it in Russian, then tap</div>`, back: enBack + `<div class="ru-hint">tap to flip back</div>` + speakBtn };
+    }
+    return { front: ruSide + `<div class="ru-hint">tap to reveal meaning</div>` + speakBtn, back: enSide + `<div class="ru-hint">tap to flip back</div>` + speakBtn };
+  }
+
+  function render(){
+    const app = document.getElementById('ru-app');
+    let body;
+    if (deck.length === 0){
+      body = `<div class="ru-done">Pick at least one lesson to begin.<br><span style="font-size:12px;color:var(--ink-soft)">Lessons 1–2 cover the alphabet and pronunciation; grammar starts in lesson 1.</span></div>`;
+    } else if (idx >= deck.length){
+      body = `<div class="ru-done">
+        <div class="ru-done-big">Молоде'ц!`.replace("'", ACC) + `</div>
+        <div>You reviewed <strong>${sessionTotal}</strong> cards and knew <strong>${knownCount}</strong> of them.</div>
+        ${missed.length ? `<button class="ru-restart alt" id="ru-missed">Review the ${missed.length} I missed</button>` : ''}
+        <button class="ru-restart" id="ru-restart">Study again</button>
+      </div>`;
+    } else {
+      const c = deck[idx];
+      const f = cardFaces(c);
+      const pct = Math.round(idx / sessionTotal * 100);
+      body = `
+        <div class="ru-stats"><span>${idx + 1} / ${sessionTotal}</span>
+          <div class="ru-progress-bar"><div class="ru-progress-fill" style="width:${pct}%"></div></div>
+          <span>${deck.length - idx} left</span></div>
+        <div class="ru-card-wrap"><div class="ru-card ${flipped ? 'flipped' : ''}" id="ru-card">
+          <div class="ru-face front">${f.front}</div>
+          <div class="ru-face back">${f.back}</div>
+        </div></div>
+        <div class="ru-actions">
+          <button class="ru-btn ru-btn-again" id="ru-again">Still learning</button>
+          <button class="ru-btn ru-btn-know" id="ru-know">I know it ✓</button>
+        </div>
+        <div class="ru-bottom-row">
+          <span style="font-size:11px;color:var(--ink-soft)">${sessionTotal} cards in this set</span>
+          <span class="ru-keys">Space flip · → know · ← again · S speak</span>
+          <button class="ru-small-btn" id="ru-shuffle">🔀 Shuffle remaining</button>
+        </div>`;
+    }
+    app.innerHTML = controlsHtml() + body;
+    wire(app);
+
+    // auto-play the Russian when the Russian side is showing
+    if (autoSpeak && deck[idx] && autoSpoken !== idx * 2 + (flipped ? 1 : 0)){
+      const c = deck[idx];
+      const ruShowing = c.type === 'v' ? (direction === 'ru' ? !flipped : flipped) : flipped;
+      if (ruShowing && c.say){
+        autoSpoken = idx * 2 + (flipped ? 1 : 0);
+        speak(c.say, app.querySelector(flipped ? '.back .ru-speak' : '.front .ru-speak'));
+      }
+    }
+  }
+
+  function wire(app){
+    app.querySelectorAll('[data-lesson]').forEach(b => b.onclick = () => toggleLesson(+b.dataset.lesson));
+    app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; save(); buildDeck(); render(); });
+    app.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { direction = b.dataset.dir; save(); flipped = false; autoSpoken = -1; render(); });
+    app.querySelector('#ru-all').onclick = () => { activeLessons = new Set(LESSONS); save(); buildDeck(); render(); };
+    app.querySelector('#ru-none').onclick = () => { activeLessons = new Set(); save(); buildDeck(); render(); };
+    app.querySelector('#ru-auto').onchange = e => { autoSpeak = e.target.checked; save(); };
+    app.querySelector('#ru-slow').onchange = e => { slow = e.target.checked; save(); };
+    const vs = app.querySelector('#ru-voice');
+    if (vs) vs.onchange = e => { voiceName = e.target.value; save(); speak('Привет! Как дела?'); };
+    const card = app.querySelector('#ru-card');
+    if (card) card.onclick = flip;
+    const on = (id, fn) => { const el = app.querySelector(id); if (el) el.onclick = e => { e.stopPropagation(); fn(); }; };
+    on('#ru-again', () => next(false));
+    on('#ru-know', () => next(true));
+    on('#ru-shuffle', () => { deck = deck.slice(0, idx).concat(shuffle(deck.slice(idx))); flipped = false; autoSpoken = -1; render(); });
+    on('#ru-restart', () => { buildDeck(); render(); });
+    on('#ru-missed', () => { buildDeck(missed); render(); });
+    app.querySelectorAll('.ru-speak').forEach(b => b.onclick = e => { e.stopPropagation(); speak(b.dataset.say, b); });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space'){ e.preventDefault(); if (deck[idx]) flip(); }
+    else if (e.key === 'ArrowRight') next(true);
+    else if (e.key === 'ArrowLeft') next(false);
+    else if (e.key === 's' || e.key === 'S'){
+      const c = deck[idx];
+      if (c && c.say) speak(c.say, document.querySelector(flipped ? '.back .ru-speak' : '.front .ru-speak'));
+    }
+  });
+
+  buildDeck();
+  render();
+})();
+</script>
+</body>
+</html>
