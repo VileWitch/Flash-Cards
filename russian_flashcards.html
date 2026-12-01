@@ -1443,7 +1443,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
   let direction = store.get('dir', 'ru');       // ru = Russian first, en = English first
   let autoSpeak = store.get('auto', true);
   let slow = store.get('slow', false);
-  let readAll = store.get('readall', true);     // read the whole card (Russian + English) vs Russian only
+  const readAll = false;                         // Russian-only audio (English speech switched off)
   let voiceName = store.get('voice', '');
 
   let deck = [], idx = 0, flipped = false, knownCount = 0, sessionTotal = 0, missed = [];
@@ -1487,7 +1487,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     .replace(/\s+/g, ' ').trim();
   function toItems(part){
     if (!part) return [];
-    if (typeof part === 'object') return part.ru ? [{ lang: 'ru', text: plain(part.ru) }] : [];
+    if (typeof part === 'object') return part.ru ? [{ lang: 'ru', text: plain(part.ru), pause: part.pause }] : [];
     const out = [];
     const pushEn = s => { const t = cleanEn(s); if (/[A-Za-z0-9]/.test(t)) out.push({ lang: 'en', text: t }); };
     let last = 0, m;
@@ -1508,7 +1508,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     const items = [];
     parts.forEach(p => {
       const its = toItems(p);
-      if (its.length){ its[its.length - 1].pause = true; items.push(...its); }
+      if (its.length){ const last = its[its.length - 1]; if (!last.pause) last.pause = 550; items.push(...its); }
     });
     if (!items.length) return;
     if (btn) btn.classList.add('playing');
@@ -1522,7 +1522,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
       if (v) u.voice = v;
       u.rate = it.lang === 'ru' ? (slow ? 0.6 : 0.85) : (slow ? 0.85 : 1);
       let done = false;
-      const go = () => { if (done) return; done = true; setTimeout(() => play(i + 1), it.pause ? 550 : 80); };
+      const go = () => { if (done) return; done = true; setTimeout(() => play(i + 1), it.pause || 80); };
       u.onend = go; u.onerror = go;
       window.speechSynthesis.speak(u);
     };
@@ -1531,7 +1531,8 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
   function speak(text, btn){ speakParts([{ ru: text }], btn); }
 
   // What to read for a card face
-  function sayParts(c){ return c.say.split(/\.\s+/).filter(Boolean).map(t => ({ ru: t })); }
+  // Letter cards: letter name, ~1.5 s pause, then the example word
+  function sayParts(c){ return c.say.split(/\.\s+/).filter(Boolean).map(t => ({ ru: t, pause: c.letter ? 1500 : 550 })); }
   function faceParts(c, back){
     if (!readAll){
       if (c.type === 'g') return back && c.say ? [{ ru: c.say }] : [];
@@ -1561,8 +1562,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
   }
   function save(){
     store.set('lessons', [...activeLessons]); store.set('mode', mode); store.set('dir', direction);
-    store.set('auto', autoSpeak); store.set('slow', slow); store.set('voice', voiceName); store.set('readall', readAll);
-  }
+    store.set('auto', autoSpeak); store.set('slow', slow); store.set('voice', voiceName);  }
   function toggleLesson(n){
     if (activeLessons.has(n)) activeLessons.delete(n); else activeLessons.add(n);
     save(); buildDeck(); render();
@@ -1607,7 +1607,6 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
       <div class="ru-row ru-voice-row">
         <span class="ru-label">Audio</span>
         <label class="ru-toggle"><input type="checkbox" id="ru-auto" ${autoSpeak ? 'checked' : ''}> auto-play</label>
-        <label class="ru-toggle"><input type="checkbox" id="ru-readall" ${readAll ? 'checked' : ''}> read whole card</label>
         <label class="ru-toggle"><input type="checkbox" id="ru-slow" ${slow ? 'checked' : ''}> slow</label>
         ${voiceSelect}
       </div>
@@ -1696,9 +1695,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     app.querySelector('#ru-all').onclick = () => { activeLessons = new Set(LESSONS); save(); buildDeck(); render(); };
     app.querySelector('#ru-none').onclick = () => { activeLessons = new Set(); save(); buildDeck(); render(); };
     app.querySelector('#ru-auto').onchange = e => { autoSpeak = e.target.checked; save(); };
-    app.querySelector('#ru-slow').onchange = e => { slow = e.target.checked; save(); };
-    app.querySelector('#ru-readall').onchange = e => { readAll = e.target.checked; save(); autoSpoken = -1; render(); };
-    const vs = app.querySelector('#ru-voice');
+    app.querySelector('#ru-slow').onchange = e => { slow = e.target.checked; save(); };    const vs = app.querySelector('#ru-voice');
     if (vs) vs.onchange = e => { voiceName = e.target.value; save(); speak('Привет! Как дела?'); };
     const card = app.querySelector('#ru-card');
     if (card) card.onclick = flip;
