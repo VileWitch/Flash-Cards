@@ -1443,6 +1443,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
   let direction = store.get('dir', 'ru');       // ru = Russian first, en = English first
   let autoSpeak = store.get('auto', true);
   let slow = store.get('slow', false);
+  let readAll = store.get('readall', true);     // read the whole card (Russian + English) vs Russian only
   let voiceName = store.get('voice', '');
 
   let deck = [], idx = 0, flipped = false, knownCount = 0, sessionTotal = 0, missed = [];
@@ -1463,24 +1464,83 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     const all = window.speechSynthesis.getVoices();
     if (all.length) voicesLoaded = true;
     ruVoices = all.filter(v => v.lang && v.lang.toLowerCase().replace('_','-').startsWith('ru')).sort((a,b) => rankVoice(a) - rankVoice(b));
+    const en = all.filter(v => v.lang && /^en/i.test(v.lang));
+    enVoice = en.find(v => v.default) || en.find(v => /en[-_](US|GB)/i.test(v.lang)) || en[0] || null;
     render();
   }
+  let enVoice = null;
   function currentVoice(){
     return ruVoices.find(v => v.name === voiceName) || ruVoices[0] || null;
   }
-  function speak(text, btn){
-    if (!hasTTS || !text) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ru-RU';
-    const v = currentVoice();
-    if (v) u.voice = v;
-    u.rate = slow ? 0.6 : 0.85;
-    if (btn){
-      btn.classList.add('playing');
-      u.onend = u.onerror = () => btn.classList.remove('playing');
+
+  // Split mixed text into Russian and English pieces so each gets the right voice.
+  const CYR = /[Ѐ-ӿ][Ѐ-ӿ́']*(?:[\s,.!?;:«»()\-–—\/]*[Ѐ-ӿ][Ѐ-ӿ́']*)*/g;
+  const cleanEn = s => s
+    .replace(/\((m|f|n),/g, (x, g) => '(' + ({m:'masculine', f:'feminine', n:'neuter'})[g] + ',')
+    .replace(/\(m\)/g, '(masculine)').replace(/\(f\)/g, '(feminine)').replace(/\(n\)/g, '(neuter)')
+    .replace(/\bm\.\/n\./g, 'masculine and neuter').replace(/\bm\./g, 'masculine').replace(/\bf\./g, 'feminine').replace(/\bn\./g, 'neuter')
+    .replace(/\bpl\./g, 'plural').replace(/\bsg\./g, 'singular').replace(/\bimpf\./g, 'imperfective').replace(/\bpf\./g, 'perfective')
+    .replace(/\bindecl\./g, 'indeclinable').replace(/\bcoll\./g, 'collective').replace(/\binf\./g, 'infinitive')
+    .replace(/\bnom\./g, 'nominative').replace(/\bacc\./g, 'accusative').replace(/\bgen\./g, 'genitive').replace(/\bdat\./g, 'dative')
+    .replace(/\binstr\./g, 'instrumental').replace(/\bprep\./g, 'prepositional').replace(/\be\.g\./g, 'for example')
+    .replace(/\+/g, ' plus ').replace(/→/g, ' becomes ').replace(/\//g, ' or ').replace(/[“”"«»]/g, '')
+    .replace(/\s+/g, ' ').trim();
+  function toItems(part){
+    if (!part) return [];
+    if (typeof part === 'object') return part.ru ? [{ lang: 'ru', text: plain(part.ru) }] : [];
+    const out = [];
+    const pushEn = s => { const t = cleanEn(s); if (/[A-Za-z0-9]/.test(t)) out.push({ lang: 'en', text: t }); };
+    let last = 0, m;
+    CYR.lastIndex = 0;
+    while ((m = CYR.exec(part))){
+      if (m.index > last) pushEn(part.slice(last, m.index));
+      out.push({ lang: 'ru', text: plain(m[0]) });
+      last = m.index + m[0].length;
     }
-    window.speechSynthesis.speak(u);
+    if (last < part.length) pushEn(part.slice(last));
+    return out;
+  }
+  let speakToken = 0;
+  function speakParts(parts, btn){
+    if (!hasTTS) return;
+    window.speechSynthesis.cancel();
+    const token = ++speakToken;
+    const items = [];
+    parts.forEach(p => {
+      const its = toItems(p);
+      if (its.length){ its[its.length - 1].pause = true; items.push(...its); }
+    });
+    if (!items.length) return;
+    if (btn) btn.classList.add('playing');
+    const play = i => {
+      if (token !== speakToken) return;
+      if (i >= items.length){ if (btn) btn.classList.remove('playing'); return; }
+      const it = items[i];
+      const u = new SpeechSynthesisUtterance(it.text);
+      const v = it.lang === 'ru' ? currentVoice() : enVoice;
+      u.lang = it.lang === 'ru' ? 'ru-RU' : (enVoice ? enVoice.lang : 'en-US');
+      if (v) u.voice = v;
+      u.rate = it.lang === 'ru' ? (slow ? 0.6 : 0.85) : (slow ? 0.85 : 1);
+      let done = false;
+      const go = () => { if (done) return; done = true; setTimeout(() => play(i + 1), it.pause ? 550 : 80); };
+      u.onend = go; u.onerror = go;
+      window.speechSynthesis.speak(u);
+    };
+    play(0);
+  }
+  function speak(text, btn){ speakParts([{ ru: text }], btn); }
+
+  // What to read for a card face
+  function sayParts(c){ return c.say.split(/\.\s+/).filter(Boolean).map(t => ({ ru: t })); }
+  function faceParts(c, back){
+    if (!readAll){
+      if (c.type === 'g') return back && c.say ? [{ ru: c.say }] : [];
+      return sayParts(c);
+    }
+    if (c.type === 'g') return back ? [c.a, c.ex ? { ru: c.ex } : null, c.exEn] : [c.q];
+    if (c.letter){ const name = { ru: c.say.split(/\.\s+/)[0] }; return back ? [name, c.en] : [name]; }
+    if (direction === 'en') return back ? [...sayParts(c), c.en] : [c.en];
+    return back ? [c.en, ...sayParts(c)] : sayParts(c);
   }
   if (hasTTS){
     loadVoices();
@@ -1501,7 +1561,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
   }
   function save(){
     store.set('lessons', [...activeLessons]); store.set('mode', mode); store.set('dir', direction);
-    store.set('auto', autoSpeak); store.set('slow', slow); store.set('voice', voiceName);
+    store.set('auto', autoSpeak); store.set('slow', slow); store.set('voice', voiceName); store.set('readall', readAll);
   }
   function toggleLesson(n){
     if (activeLessons.has(n)) activeLessons.delete(n); else activeLessons.add(n);
@@ -1547,6 +1607,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
       <div class="ru-row ru-voice-row">
         <span class="ru-label">Audio</span>
         <label class="ru-toggle"><input type="checkbox" id="ru-auto" ${autoSpeak ? 'checked' : ''}> auto-play</label>
+        <label class="ru-toggle"><input type="checkbox" id="ru-readall" ${readAll ? 'checked' : ''}> read whole card</label>
         <label class="ru-toggle"><input type="checkbox" id="ru-slow" ${slow ? 'checked' : ''}> slow</label>
         ${voiceSelect}
       </div>
@@ -1561,22 +1622,23 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     return `<div class="ru-word ${cls}">${esc(ru)}</div>`;
   }
   function cardFaces(c){
-    const speakBtn = c.say ? `<button class="ru-speak" data-say="${esc(c.say)}" title="Play pronunciation (S)" aria-label="Play pronunciation">🔊</button>` : '';
+    const btnFor = side => faceParts(c, side === 'back').length
+      ? `<button class="ru-speak" data-side="${side}" title="Play audio (S)" aria-label="Play audio">🔊</button>` : '';
     const tags = `<span class="ru-tag">L${c.l}</span><span class="ru-cat">${esc(c.cat)}</span>`;
     if (c.type === 'g'){
       const ex = c.ex ? `<div class="ru-ex"><div class="ru-ex-ru">${esc(showStress(c.ex))}</div><div class="ru-ex-en">${esc(c.exEn)}</div></div>` : '';
       return {
-        front: `${tags}<div class="ru-inner"><div class="ru-q">${esc(c.q)}</div></div><div class="ru-hint">tap to see the answer</div>`,
-        back: `${tags}<div class="ru-inner"><div class="ru-a">${esc(showStress(c.a))}</div>${ex}</div><div class="ru-hint">tap to flip back</div>${speakBtn}`
+        front: `${tags}<div class="ru-inner"><div class="ru-q">${esc(c.q)}</div></div><div class="ru-hint">tap to see the answer</div>${btnFor('front')}`,
+        back: `${tags}<div class="ru-inner"><div class="ru-a">${esc(showStress(c.a))}</div>${ex}</div><div class="ru-hint">tap to flip back</div>${btnFor('back')}`
       };
     }
     const ruSide = `${tags}<div class="ru-inner">${faceVocabRu(c)}</div>`;
     const enSide = `${tags}<div class="ru-inner"><div class="ru-meaning">${esc(c.en)}</div>${direction === 'en' ? '' : `<div class="ru-small">${esc(showStress(c.ru))}</div>`}</div>`;
     const enBack = `${tags}<div class="ru-inner">${faceVocabRu(c)}<div class="ru-small">${esc(c.en)}</div></div>`;
     if (direction === 'en'){
-      return { front: enSide + `<div class="ru-hint">say it in Russian, then tap</div>`, back: enBack + `<div class="ru-hint">tap to flip back</div>` + speakBtn };
+      return { front: enSide + `<div class="ru-hint">say it in Russian, then tap</div>` + btnFor('front'), back: enBack + `<div class="ru-hint">tap to flip back</div>` + btnFor('back') };
     }
-    return { front: ruSide + `<div class="ru-hint">tap to reveal meaning</div>` + speakBtn, back: enSide + `<div class="ru-hint">tap to flip back</div>` + speakBtn };
+    return { front: ruSide + `<div class="ru-hint">tap to reveal meaning</div>` + btnFor('front'), back: enSide + `<div class="ru-hint">tap to flip back</div>` + btnFor('back') };
   }
 
   function render(){
@@ -1620,9 +1682,9 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     if (autoSpeak && deck[idx] && autoSpoken !== idx * 2 + (flipped ? 1 : 0)){
       const c = deck[idx];
       const ruShowing = c.type === 'v' ? (direction === 'ru' ? !flipped : flipped) : flipped;
-      if (ruShowing && c.say){
+      if (readAll || ruShowing){
         autoSpoken = idx * 2 + (flipped ? 1 : 0);
-        speak(c.say, app.querySelector(flipped ? '.back .ru-speak' : '.front .ru-speak'));
+        speakParts(faceParts(c, flipped), app.querySelector(flipped ? '.back .ru-speak' : '.front .ru-speak'));
       }
     }
   }
@@ -1635,6 +1697,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     app.querySelector('#ru-none').onclick = () => { activeLessons = new Set(); save(); buildDeck(); render(); };
     app.querySelector('#ru-auto').onchange = e => { autoSpeak = e.target.checked; save(); };
     app.querySelector('#ru-slow').onchange = e => { slow = e.target.checked; save(); };
+    app.querySelector('#ru-readall').onchange = e => { readAll = e.target.checked; save(); autoSpoken = -1; render(); };
     const vs = app.querySelector('#ru-voice');
     if (vs) vs.onchange = e => { voiceName = e.target.value; save(); speak('Привет! Как дела?'); };
     const card = app.querySelector('#ru-card');
@@ -1645,7 +1708,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     on('#ru-shuffle', () => { deck = deck.slice(0, idx).concat(shuffle(deck.slice(idx))); flipped = false; autoSpoken = -1; render(); });
     on('#ru-restart', () => { buildDeck(); render(); });
     on('#ru-missed', () => { buildDeck(missed); render(); });
-    app.querySelectorAll('.ru-speak').forEach(b => b.onclick = e => { e.stopPropagation(); speak(b.dataset.say, b); });
+    app.querySelectorAll('.ru-speak').forEach(b => b.onclick = e => { e.stopPropagation(); if (deck[idx]) speakParts(faceParts(deck[idx], b.dataset.side === 'back'), b); });
   }
 
   document.addEventListener('keydown', e => {
@@ -1655,7 +1718,7 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     else if (e.key === 'ArrowLeft') next(false);
     else if (e.key === 's' || e.key === 'S'){
       const c = deck[idx];
-      if (c && c.say) speak(c.say, document.querySelector(flipped ? '.back .ru-speak' : '.front .ru-speak'));
+      if (c) speakParts(faceParts(c, flipped), document.querySelector(flipped ? '.back .ru-speak' : '.front .ru-speak'));
     }
   });
 
