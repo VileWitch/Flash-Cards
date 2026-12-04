@@ -131,6 +131,28 @@ html, body {
 .ru-done-big { font-family: 'PT Serif', serif; font-size: 28px; color: var(--ai-deep); margin-bottom: 8px; }
 .ru-restart { margin: 16px 6px 0; background: var(--hanko); color: #fff; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
 .ru-restart.alt { background: var(--ai); }
+.ru-chart-btn {
+  background: var(--hanko); color: #fff; border: none; border-radius: 999px; padding: 6px 14px;
+  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.ru-chart-btn.off { background: transparent; color: var(--hanko); border: 1.5px solid var(--hanko); }
+.ru-chart { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; margin: 6px 0 14px; }
+.ru-cell {
+  background: #fffdf8; border: 1.5px solid var(--washi-line); border-radius: 12px; padding: 10px 2px 8px;
+  text-align: center; cursor: pointer; font-family: inherit; box-shadow: 0 3px 10px rgba(22,41,74,0.06);
+  transition: transform .12s ease;
+}
+.ru-cell:hover { transform: translateY(-2px); }
+.ru-cell.playing { outline: 2.5px solid var(--gold); }
+.ru-cell .lt { font-family: 'PT Serif', serif; font-size: 26px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.ru-cell .tr { font-size: 12px; color: var(--ink-soft); margin-top: 5px; line-height: 1.2; }
+.g-S { color: #9a6b12; } .g-L { color: #24406b; } .g-N { color: #2a7470; } .g-U { color: #a83c34; } .g-X { color: #6b6455; }
+.ru-legend { display: grid; gap: 4px; font-size: 12.5px; margin-bottom: 8px; }
+.ru-legend span::before { content: '■ '; }
+.ru-tr { font-size: 15px; font-weight: 700; color: var(--ai); letter-spacing: .03em; margin-bottom: 8px; }
+.ru-tr small { display: block; font-weight: 400; font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; letter-spacing: 0; }
+@media (max-width: 700px) { .ru-chart { grid-template-columns: repeat(6, 1fr); } }
+@media (max-width: 420px) { .ru-chart { grid-template-columns: repeat(4, 1fr); } .ru-cell .lt { font-size: 24px; } }
 @media (max-width: 520px) {
   .ru-keys { display: none; }
   .ru-card-wrap { height: 380px; }
@@ -1433,6 +1455,23 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
     return ctx;
   }, { l: 0 });
 
+  // ---------- alphabet chart info: English sound + group ----------
+  const GROUPS = {
+    S: 'Looks and sounds like English',
+    L: 'Looks like English, different sound',
+    N: 'New letter, a sound English has',
+    U: 'New letter, a sound English doesn’t really have',
+    X: 'Signs: no sound of their own'
+  };
+  const ALPHA = {
+    'А':['a','S'], 'Б':['b','N'], 'В':['v','L'], 'Г':['g','N'], 'Д':['d','N'], 'Е':['ye','L'], 'Ё':['yo','N'],
+    'Ж':['zh','N'], 'З':['z','N'], 'И':['ee','N'], 'Й':['y (short)','N'], 'К':['k','S'], 'Л':['l','N'], 'М':['m','S'],
+    'Н':['n','L'], 'О':['o','S'], 'П':['p','N'], 'Р':['r (rolled)','L'], 'С':['s','L'], 'Т':['t','S'], 'У':['oo','L'],
+    'Ф':['f','N'], 'Х':['kh','L'], 'Ц':['ts','N'], 'Ч':['ch','N'], 'Ш':['sh','N'], 'Щ':['shsh (soft)','U'],
+    'Ъ':['hard sign','X'], 'Ы':['y (deep i)','U'], 'Ь':['soft sign','X'], 'Э':['e (as in pet)','N'], 'Ю':['yu','N'], 'Я':['ya','N']
+  };
+  let showChart = false;
+
   // ---------- settings (remembered per browser) ----------
   const store = {
     get(k, d){ try { const v = localStorage.getItem('ru-fc-' + k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
@@ -1600,7 +1639,8 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
         <div class="ru-sub">Follows the lessons of <i>The New Penguin Russian Course</i> · <a class="ru-home" href="index.html">All sets</a></div>
       </div>
       ${voiceHtml}
-      <div class="ru-row">
+      <div class="ru-row"><button class="ru-chart-btn ${showChart ? '' : 'off'}" id="ru-chart-toggle">${showChart ? '← Back to flashcards' : '🔤 Alphabet chart'}</button></div>
+      ${showChart ? '' : `<div class="ru-row">
         <span class="ru-label">Study</span>${seg('mode', [['v','Vocab'],['g','Grammar'],['both','Both']], mode)}
         <span class="ru-label" style="margin-left:6px">Show first</span>${seg('dir', [['ru','Russian'],['en','English']], direction)}
       </div>
@@ -1612,7 +1652,18 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
       </div>
       <div class="ru-row"><span class="ru-label">Lessons</span>
         <button class="ru-chip ghost" id="ru-all">All</button><button class="ru-chip ghost" id="ru-none">None</button></div>
-      <div class="ru-chips">${chips}</div>`;
+      <div class="ru-chips">${chips}</div>`}`;
+  }
+
+  function chartHtml(){
+    const letters = CARDS.filter(c => c.letter);
+    const cells = letters.map((c, i) => {
+      const [tr, g] = ALPHA[c.ru[0]] || ['', 'N'];
+      return `<button class="ru-cell" data-cell="${i}" title="${esc(GROUPS[g])}"><div class="lt g-${g}">${esc(c.ru)}</div><div class="tr">${esc(tr)}</div></button>`;
+    }).join('');
+    const legend = Object.keys(GROUPS).map(k => `<span class="g-${k}">${esc(GROUPS[k])}</span>`).join('');
+    return `<div class="ru-sub" style="margin-bottom:6px">Tap a letter to hear its name, then an example word.</div>
+      <div class="ru-chart">${cells}</div><div class="ru-legend">${legend}</div>`;
   }
 
   function faceVocabRu(c){
@@ -1632,7 +1683,9 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
       };
     }
     const ruSide = `${tags}<div class="ru-inner">${faceVocabRu(c)}</div>`;
-    const enSide = `${tags}<div class="ru-inner"><div class="ru-meaning">${esc(c.en)}</div>${direction === 'en' ? '' : `<div class="ru-small">${esc(showStress(c.ru))}</div>`}</div>`;
+    const info = c.letter && ALPHA[c.ru[0]];
+    const trHtml = info ? `<div class="ru-tr g-${info[1]}">${esc(info[0])}<small>${esc(GROUPS[info[1]])}</small></div>` : '';
+    const enSide = `${tags}<div class="ru-inner">${trHtml}<div class="ru-meaning">${esc(c.en)}</div>${direction === 'en' ? '' : `<div class="ru-small">${esc(showStress(c.ru))}</div>`}</div>`;
     const enBack = `${tags}<div class="ru-inner">${faceVocabRu(c)}<div class="ru-small">${esc(c.en)}</div></div>`;
     if (direction === 'en'){
       return { front: enSide + `<div class="ru-hint">say it in Russian, then tap</div>` + btnFor('front'), back: enBack + `<div class="ru-hint">tap to flip back</div>` + btnFor('back') };
@@ -1643,6 +1696,11 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
   function render(){
     const app = document.getElementById('ru-app');
     let body;
+    if (showChart){
+      app.innerHTML = controlsHtml() + chartHtml();
+      wire(app);
+      return;
+    }
     if (deck.length === 0){
       body = `<div class="ru-done">Pick at least one lesson to begin.<br><span style="font-size:12px;color:var(--ink-soft)">Lessons 1–2 cover the alphabet and pronunciation; grammar starts in lesson 1.</span></div>`;
     } else if (idx >= deck.length){
@@ -1689,6 +1747,13 @@ What does -ка do? || Softens an imperative into a friendly request || Скаж
   }
 
   function wire(app){
+    app.querySelector('#ru-chart-toggle').onclick = () => { showChart = !showChart; if (hasTTS) window.speechSynthesis.cancel(); autoSpoken = -1; render(); };
+    const letters = CARDS.filter(c => c.letter);
+    app.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => {
+      app.querySelectorAll('.ru-cell.playing').forEach(x => x.classList.remove('playing'));
+      speakParts(sayParts(letters[+b.dataset.cell]), b);
+    });
+    if (showChart) return;
     app.querySelectorAll('[data-lesson]').forEach(b => b.onclick = () => toggleLesson(+b.dataset.lesson));
     app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; save(); buildDeck(); render(); });
     app.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { direction = b.dataset.dir; save(); flipped = false; autoSpoken = -1; render(); });
